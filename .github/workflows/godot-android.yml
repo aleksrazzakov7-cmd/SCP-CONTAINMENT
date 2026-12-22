@@ -1,0 +1,37 @@
+name: SCP CONTAINMENT - Godot Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'project.godot'
+      - '*.gd'
+      - '*.tscn'
+      - 'export_presets.cfg'
+      - '.github/workflows/godot-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Export Android APK
+        uses: firebelley/godot-export@v6.0.0
+        with:
+          godot-version: 4.3.0
+          export-templates: true
+          relative-project-path: ./
+          archive: false
+          export-debug: true
+          export-release: false
+          export-pack: false
+          android-exports: '{"Android": "build/SCP-Containment.apk"}'
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCP-CONTAINMENT-Android-APK
+          path: build/SCP-Containment.apk
+          if-no-files-found: error
+          retention-days: 14
