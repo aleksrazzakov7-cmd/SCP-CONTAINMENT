@@ -37,6 +37,11 @@ var touch_icon_atlas: Texture2D
 var intro_layer: Control
 var intro_label: Label
 var intro_sequence_running := false
+var selected_faction := "СОТРУДНИК"
+var selected_role := "Охранник"
+var role_dialog: AcceptDialog
+var role_select: OptionButton
+var faction_select: OptionButton
 
 func _ready() -> void:
 	_build_facility()
@@ -172,7 +177,8 @@ func _build_menu() -> void:
 	menu_heading.add_theme_color_override("font_color", Color(0.65, 0.79, 0.83))
 	actions.add_child(menu_heading)
 
-	_add_menu_button(actions, "НОВАЯ ИГРА", _start_game, "▶", true)
+	_add_menu_button(actions, "НОВАЯ ИГРА", _show_role_select, "▶", true)
+	_add_menu_button(actions, "СЕТЕВАЯ ИГРА", _show_network_menu, "◎", true)
 	_add_menu_button(actions, "ПРОДОЛЖИТЬ", _continue_game, "↻", false)
 
 	var grid := GridContainer.new()
@@ -260,6 +266,7 @@ func _menu_icon_index(caption: String) -> int:
 		"СЛОЖНОСТЬ": return 5
 		"ОБ ИГРЕ": return 6
 		"ВЫХОД": return 7
+		"СЕТЕВАЯ ИГРА": return 8
 	return 0
 
 func _set_menu_button_label(caption: String, value: String) -> void:
@@ -333,6 +340,86 @@ func _start_game() -> void:
 	player.set_physics_process(true)
 	scp.visible = false
 	_play_intro()
+
+func _show_role_select() -> void:
+	if is_instance_valid(role_dialog):
+		role_dialog.queue_free()
+	role_dialog = AcceptDialog.new()
+	role_dialog.title = "ВЫБОР СТОРОНЫ / РОЛИ"
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	role_dialog.add_child(stack)
+	var faction_label := Label.new()
+	faction_label.text = "СТОРОНА"
+	stack.add_child(faction_label)
+	faction_select = OptionButton.new()
+	faction_select.add_item("Сотрудник Фонда")
+	faction_select.add_item("SCP")
+	faction_select.add_item("D-класс")
+	faction_select.item_selected.connect(_refresh_role_options)
+	stack.add_child(faction_select)
+	var role_caption := Label.new()
+	role_caption.text = "РОЛЬ"
+	stack.add_child(role_caption)
+	role_select = OptionButton.new()
+	stack.add_child(role_select)
+	_refresh_role_options(0)
+	var start := Button.new()
+	start.text = "НАЧАТЬ СМЕНУ"
+	start.custom_minimum_size = Vector2(0, 54)
+	start.pressed.connect(func():
+		var faction_index := faction_select.selected
+		selected_faction = ["СОТРУДНИК", "SCP", "D-КЛАСС"][faction_index]
+		selected_role = role_select.get_item_text(role_select.selected)
+		if faction_index == 1:
+			var scp_choices := ["SCP-173", "SCP-096", "SCP-049", "SCP-939"]
+			selected_role = scp_choices[randi() % scp_choices.size()]
+		elif faction_index == 2:
+			selected_role = ["D-9341", "D-1123", "D-2048", "D-5090"][randi() % 4]
+		role_dialog.hide()
+		_start_game()
+		_apply_selected_role()
+	)
+	stack.add_child(start)
+	menu_root.add_child(role_dialog)
+	role_dialog.popup_centered(Vector2i(520, 360))
+
+func _refresh_role_options(index: int) -> void:
+	if not is_instance_valid(role_select):
+		return
+	role_select.clear()
+	var choices: Array[String]
+	match index:
+		0:
+			choices = ["Охранник", "Доктор", "Учёный", "Исследователь D-класса", "Техник"]
+		1:
+			choices = ["Случайный SCP (173 / 096 / 049 / 939)"]
+		2:
+			choices = ["Случайный D-класс"]
+	for choice in choices:
+		role_select.add_item(choice)
+
+func _apply_selected_role() -> void:
+	if selected_faction == "SCP":
+		scp.visible = false
+		player.base_speed = 4.8
+		objective_label.text = "РОЛЬ: " + selected_role + "  //  ПОКИНЬ КАМЕРУ СОДЕРЖАНИЯ"
+		_show_message("ТЫ ИГРАЕШЬ ЗА " + selected_role + ". ИЩИ ВЫХОД И ИЗБЕГАЙ ОХРАНЫ.")
+	elif selected_faction == "D-КЛАСС":
+		player.base_speed = 4.4
+		objective_label.text = "РОЛЬ: " + selected_role + "  //  ВЫЖИВИ И НАЙДИ ВЫХОД"
+		_show_message("D-КЛАСС: ТЫ ОЧНУЛСЯ В ЗАКРЫТОМ СЕКТОРЕ. НАЙДИ СПОСОБ ВЫБРАТЬСЯ.")
+	else:
+		player.base_speed = 4.2
+		objective_label.text = "РОЛЬ: " + selected_role + "  //  ВЫПОЛНЯЙ ПРОТОКОЛ ФОНДА"
+		_show_message("РОЛЬ: " + selected_role + ". ПРОВЕРЬ ЗАДАНИЯ СЕКТОРА.")
+
+func _show_network_menu() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "СЕТЕВАЯ ИГРА"
+	dialog.dialog_text = "СЕТЕВОЙ РЕЖИМ ЕЩЁ НЕ ПОДКЛЮЧЁН К ПУБЛИЧНОМУ СЕРВЕРУ. Сейчас здесь нет настоящего списка серверов и синхронизации игроков. Кнопку оставил как отдельный пункт меню, но не буду притворяться, что онлайн уже работает."
+	menu_root.add_child(dialog)
+	dialog.popup_centered(Vector2i(600, 260))
 
 func _show_settings() -> void:
 	var dialog := AcceptDialog.new()
@@ -679,21 +766,22 @@ func _box(pos: Vector3, size: Vector3, color: Color, visible_mesh := true) -> St
 	return body
 
 func _build_door() -> void:
-	# A01 is built into a real cross-corridor bulkhead, not left floating in the hallway.
-	add_child(_box(Vector3(-2.8, 1.7, -8.0), Vector3(2.4, 3.4, 0.32), Color(0.15, 0.18, 0.20), false))
-	add_child(_box(Vector3(2.8, 1.7, -8.0), Vector3(2.4, 3.4, 0.32), Color(0.15, 0.18, 0.20), false))
+	# The main corridor is kept clear. The A-01 door belongs to the Security Control side bay.
 	door = Node3D.new()
-	door.name = "Door_A01_Hinge"
-	door.position = Vector3(-1.2, 0, -8.0)
+	door.name = "Door_Security_A01"
+	door.position = Vector3(4.18, 0.0, -10.5)
+	door.rotation.y = PI * 0.5
 	add_child(door)
-	var panel := _visual_box(Vector3(1.2, 1.4, 0), Vector3(2.4, 2.8, 0.18), Color(0.20, 0.26, 0.29))
+	var frame_color := Color(0.035, 0.055, 0.065)
+	add_child(_box(Vector3(4.12, 1.5, -11.9), Vector3(0.30, 3.1, 0.18), frame_color))
+	add_child(_box(Vector3(4.12, 1.5, -9.1), Vector3(0.30, 3.1, 0.18), frame_color))
+	add_child(_box(Vector3(4.12, 3.02, -10.5), Vector3(0.30, 0.18, 2.95), frame_color))
+	var panel := _visual_box(Vector3(1.2, 1.4, 0), Vector3(2.4, 2.8, 0.16), Color(0.16, 0.23, 0.27))
 	var mat := panel.material_override as StandardMaterial3D
-	mat.metallic = 0.7
+	mat.metallic = 0.78
+	mat.roughness = 0.34
 	door.add_child(panel)
-	var frame_color := Color(0.06, 0.08, 0.10)
-	add_child(_box(Vector3(-1.38, 1.5, -8.12), Vector3(0.18, 3.1, 0.25), frame_color))
-	add_child(_box(Vector3(1.38, 1.5, -8.12), Vector3(0.18, 3.1, 0.25), frame_color))
-	add_child(_box(Vector3(0, 2.98, -8.12), Vector3(2.8, 0.18, 0.25), frame_color))
+	door.add_child(_visual_box(Vector3(1.2, 1.35, -0.095), Vector3(1.95, 0.10, 0.025), Color(0.12, 0.72, 0.78), true))
 	var door_body := StaticBody3D.new()
 	door_body.position = Vector3(1.2, 1.4, 0)
 	door.add_child(door_body)
@@ -703,10 +791,10 @@ func _build_door() -> void:
 	collision.shape = shape
 	door_body.add_child(collision)
 	var label := Label3D.new()
-	label.text = "A-01  /  LEVEL 1"
-	label.position = Vector3(0, 2.0, 0.22)
-	label.font_size = 30
-	label.modulate = Color(0.9, 0.18, 0.12)
+	label.text = "SECURITY  /  A-01"
+	label.position = Vector3(4.0, 2.45, -10.5)
+	label.font_size = 24
+	label.modulate = Color(0.25, 0.86, 0.92)
 	add_child(label)
 
 func _build_exit() -> void:
@@ -941,14 +1029,14 @@ func _skip_intro() -> void:
 
 func _build_map(canvas: CanvasLayer) -> void:
 	map_panel = PanelContainer.new()
-	map_panel.anchor_left = 1.0
-	map_panel.anchor_top = 0.0
-	map_panel.anchor_right = 1.0
-	map_panel.anchor_bottom = 0.0
-	map_panel.offset_left = -280
-	map_panel.offset_top = 60
-	map_panel.offset_right = -12
-	map_panel.offset_bottom = 390
+	map_panel.anchor_left = 0.5
+	map_panel.anchor_top = 0.5
+	map_panel.anchor_right = 0.5
+	map_panel.anchor_bottom = 0.5
+	map_panel.offset_left = -350
+	map_panel.offset_top = -285
+	map_panel.offset_right = 350
+	map_panel.offset_bottom = 285
 	map_panel.visible = false
 	canvas.add_child(map_panel)
 	var frame := StyleBoxFlat.new()
@@ -961,7 +1049,7 @@ func _build_map(canvas: CanvasLayer) -> void:
 	frame.content_margin_bottom = 8
 	map_panel.add_theme_stylebox_override("panel", frame)
 	var map := Control.new()
-	map.custom_minimum_size = Vector2(220, 315)
+	map.custom_minimum_size = Vector2(680, 550)
 	map_panel.add_child(map)
 	var title := Label.new()
 	title.text = "SITE-19  /  MAP"
@@ -969,27 +1057,28 @@ func _build_map(canvas: CanvasLayer) -> void:
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.25, 0.85, 0.9))
 	map.add_child(title)
-	_add_map_block(map, Vector2(91, 28), Vector2(38, 260), Color(0.18, 0.24, 0.28))
-	_add_map_block(map, Vector2(137, 72), Vector2(65, 48), Color(0.12, 0.28, 0.31))
-	_add_map_block(map, Vector2(18, 108), Vector2(65, 48), Color(0.30, 0.15, 0.16))
-	_add_map_block(map, Vector2(70, 120), Vector2(80, 12), Color(0.16, 0.22, 0.25))
-	_add_map_block(map, Vector2(137, 198), Vector2(65, 48), Color(0.28, 0.14, 0.10))
-	_add_map_block(map, Vector2(18, 198), Vector2(65, 48), Color(0.12, 0.20, 0.31))
-	_add_map_block(map, Vector2(70, 218), Vector2(80, 12), Color(0.16, 0.22, 0.25))
-	_add_map_block(map, Vector2(85, 150), Vector2(50, 40), Color(0.28, 0.23, 0.12))
-	_add_map_block(map, Vector2(97, 52), Vector2(26, 5), Color(0.55, 0.18, 0.12))
-	_add_map_block(map, Vector2(97, 276), Vector2(26, 5), Color(0.12, 0.55, 0.30))
+	# Expanded Site-19 schematic with connected sectors and side wings.
+	_add_map_block(map, Vector2(300, 58), Vector2(72, 430), Color(0.18, 0.25, 0.29))
+	_add_map_block(map, Vector2(385, 82), Vector2(235, 145), Color(0.10, 0.27, 0.31))
+	_add_map_block(map, Vector2(52, 150), Vector2(235, 145), Color(0.28, 0.15, 0.17))
+	_add_map_block(map, Vector2(145, 315), Vector2(142, 135), Color(0.28, 0.22, 0.12))
+	_add_map_block(map, Vector2(385, 345), Vector2(235, 145), Color(0.30, 0.13, 0.09))
+	_add_map_block(map, Vector2(52, 345), Vector2(235, 145), Color(0.10, 0.20, 0.31))
+	_add_map_block(map, Vector2(300, 110), Vector2(85, 26), Color(0.18, 0.25, 0.29))
+	_add_map_block(map, Vector2(287, 200), Vector2(98, 26), Color(0.18, 0.25, 0.29))
+	_add_map_block(map, Vector2(287, 390), Vector2(98, 26), Color(0.18, 0.25, 0.29))
+	_add_map_block(map, Vector2(300, 488), Vector2(72, 38), Color(0.12, 0.48, 0.27))
 	var legend := Label.new()
-	legend.text = "■ SECURITY     ■ MEDICAL"
-	legend.position = Vector2(8, 292)
-	legend.add_theme_font_size_override("font_size", 9)
+	legend.text = "SITE-19  //  SCHEMATIC     GREEN: YOU     RED: RESTRICTED"
+	legend.position = Vector2(14, 520)
+	legend.add_theme_font_size_override("font_size", 11)
 	legend.add_theme_color_override("font_color", Color(0.65, 0.75, 0.78))
 	map.add_child(legend)
-	_add_map_label(map, "SECURITY", Vector2(141, 78))
-	_add_map_label(map, "MEDICAL", Vector2(24, 114))
-	_add_map_label(map, "STORAGE", Vector2(88, 160))
-	_add_map_label(map, "HEAVY", Vector2(145, 204))
-	_add_map_label(map, "POWER", Vector2(26, 204))
+	_add_map_label(map, "SECURITY CONTROL", Vector2(410, 145))
+	_add_map_label(map, "MEDICAL / LAB", Vector2(72, 210))
+	_add_map_label(map, "STORAGE", Vector2(170, 375))
+	_add_map_label(map, "HEAVY CONTAINMENT", Vector2(410, 410))
+	_add_map_label(map, "POWER", Vector2(85, 410))
 	map_marker = ColorRect.new()
 	map_marker.size = Vector2(10, 10)
 	map_marker.color = Color(0.25, 1.0, 0.65)
@@ -1013,8 +1102,8 @@ func _add_map_block(parent: Control, pos: Vector2, block_size: Vector2, color: C
 func _update_map_marker() -> void:
 	if not is_instance_valid(map_marker) or not is_instance_valid(player):
 		return
-	var px := clampf(110.0 + player.global_position.x * 6.0, 10.0, 210.0)
-	var py := clampf(28.0 + (3.0 - player.global_position.z) * 4.4, 28.0, 285.0)
+	var px := clampf(336.0 + player.global_position.x * 25.0, 20.0, 650.0)
+	var py := clampf(70.0 + (3.0 - player.global_position.z) * 8.0, 60.0, 505.0)
 	map_marker.position = Vector2(px - 5.0, py - 5.0)
 
 func _toggle_map() -> void:
@@ -1129,12 +1218,12 @@ func _interact() -> void:
 				node.queue_free()
 		_show_message("КАРТА УРОВНЯ 1 ПОЛУЧЕНА")
 		return
-	if player.global_position.distance_to(Vector3(0, 0, -7.5)) < 3.5:
+	if player.global_position.distance_to(Vector3(4.35, 0, -10.5)) < 3.2:
 		if not has_keycard:
 			_show_message("ДОСТУП ЗАПРЕЩЁН. НУЖНА КАРТА УРОВНЯ 1.")
 			return
 		door_open = not door_open
-		door.rotation.y = deg_to_rad(90 if door_open else 0)
+		door.rotation.y = PI * 0.5 + deg_to_rad(90 if door_open else 0)
 		_show_message("ДВЕРЬ A-01 ОТКРЫТА" if door_open else "ДВЕРЬ A-01 ЗАКРЫТА")
 	elif player.global_position.distance_to(Vector3(0, 0, -48.5)) < 3.5:
 		if not door_open:
