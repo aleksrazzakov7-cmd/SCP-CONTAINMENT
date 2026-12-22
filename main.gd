@@ -13,6 +13,7 @@ var damage_cooldown := 0.0
 var game_over := false
 var game_started := false
 var paused := false
+var graphics_high := true
 var menu_layer: CanvasLayer
 var menu_root: Control
 var hud_layer: CanvasLayer
@@ -110,7 +111,7 @@ func _build_menu() -> void:
 	stack.add_child(info)
 	_add_menu_button(stack, "НОВАЯ ИГРА", _start_game)
 	_add_menu_button(stack, "УПРАВЛЕНИЕ", _show_controls)
-	_add_menu_button(stack, "ВЫХОД В МЕНЮ", _return_to_menu)
+	_add_menu_button(stack, "ГРАФИКА: ВЫСОКАЯ", _toggle_graphics)
 	var footer := Label.new()
 	footer.text = "CLASSIFIED  •  FOUNDATION PERSONNEL ONLY"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -137,6 +138,13 @@ func _start_game() -> void:
 	player.set_physics_process(true)
 	scp.visible = true
 	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
+
+func _toggle_graphics() -> void:
+	graphics_high = not graphics_high
+	get_viewport().scaling_3d_scale = 1.0 if graphics_high else 0.75
+	for child in menu_root.find_children("*", "Button", true, false):
+		if child.text.begins_with("ГРАФИКА:"):
+			child.text = "ГРАФИКА: ВЫСОКАЯ" if graphics_high else "ГРАФИКА: ЭКОНОМ"
 
 func _show_controls() -> void:
 	var dialog := AcceptDialog.new()
