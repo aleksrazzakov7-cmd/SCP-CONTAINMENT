@@ -455,7 +455,7 @@ func _update_flashlight(delta: float) -> void:
 func _update_hud(_delta: float) -> void:
 	var card_text := "КАРТА: ЕСТЬ" if has_keycard else "КАРТА: НЕТ"
 	var light_text := "ФОНАРЬ: %d%%" % int(flashlight_battery)
-	status_label.text = "SCP FOUNDATION  //  HP %d  //  %s  //  %s" % [int(health), card_text, light_text]
+	status_label.text = "SCP FOUNDATION  //  HP %d  //  STAMINA %d%%  //  %s  //  %s" % [int(health), int(player.stamina), card_text, light_text]
 	_update_map_marker()
 	objective_label.text = "ЦЕЛЬ: ДОЙДИ ДО ВЫХОДА" if door_open else ("ЦЕЛЬ: ОТКРОЙ ДВЕРЬ A-01" if has_keycard else "ЦЕЛЬ: НАЙДИ ГОЛУБУЮ КАРТУ")
 
