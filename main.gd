@@ -16,6 +16,8 @@ var paused := false
 var menu_layer: CanvasLayer
 var menu_root: Control
 var hud_layer: CanvasLayer
+var map_panel: Control
+var map_marker: ColorRect
 var scp: Node3D
 var scp_speed := 1.25
 var message_label: Label
@@ -432,6 +434,7 @@ func _update_hud(_delta: float) -> void:
 	var card_text := "КАРТА: ЕСТЬ" if has_keycard else "КАРТА: НЕТ"
 	var light_text := "ФОНАРЬ: %d%%" % int(flashlight_battery)
 	status_label.text = "SCP FOUNDATION  //  HP %d  //  %s  //  %s" % [int(health), card_text, light_text]
+	_update_map_marker()
 	objective_label.text = "ЦЕЛЬ: ДОЙДИ ДО ВЫХОДА" if door_open else ("ЦЕЛЬ: ОТКРОЙ ДВЕРЬ A-01" if has_keycard else "ЦЕЛЬ: НАЙДИ ГОЛУБУЮ КАРТУ")
 
 func _build_hud() -> void:
@@ -468,6 +471,74 @@ func _build_hud() -> void:
 	_add_action(canvas, "LIGHT", Vector2(-175, -190), _toggle_flashlight)
 	_add_action(canvas, "CAM", Vector2(-175, -275), _toggle_camera)
 	_add_action(canvas, "PAUSE", Vector2(-175, -360), _toggle_pause)
+	_add_action(canvas, "MAP", Vector2(-175, -445), _toggle_map)
+	_build_map(canvas)
+
+func _build_map(canvas: CanvasLayer) -> void:
+	map_panel = PanelContainer.new()
+	map_panel.position = Vector2(0, 0)
+	map_panel.anchor_left = 1.0
+	map_panel.anchor_top = 1.0
+	map_panel.anchor_right = 1.0
+	map_panel.anchor_bottom = 1.0
+	map_panel.offset_left = -250
+	map_panel.offset_top = -340
+	map_panel.offset_right = -12
+	map_panel.offset_bottom = -12
+	map_panel.visible = false
+	canvas.add_child(map_panel)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0.015, 0.025, 0.035, 0.96)
+	frame.border_color = Color(0.15, 0.62, 0.68)
+	frame.set_border_width_all(2)
+	frame.content_margin_left = 8
+	frame.content_margin_right = 8
+	frame.content_margin_top = 8
+	frame.content_margin_bottom = 8
+	map_panel.add_theme_stylebox_override("panel", frame)
+	var map := Control.new()
+	map.custom_minimum_size = Vector2(220, 315)
+	map_panel.add_child(map)
+	var title := Label.new()
+	title.text = "SITE-19  /  MAP"
+	title.position = Vector2(8, 4)
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", Color(0.25, 0.85, 0.9))
+	map.add_child(title)
+	_add_map_block(map, Vector2(91, 28), Vector2(38, 265), Color(0.18, 0.24, 0.28))
+	_add_map_block(map, Vector2(18, 92), Vector2(65, 62), Color(0.12, 0.28, 0.31))
+	_add_map_block(map, Vector2(137, 170), Vector2(65, 62), Color(0.30, 0.15, 0.16))
+	_add_map_block(map, Vector2(85, 245), Vector2(50, 43), Color(0.28, 0.23, 0.12))
+	_add_map_block(map, Vector2(97, 52), Vector2(26, 5), Color(0.55, 0.18, 0.12))
+	_add_map_block(map, Vector2(97, 275), Vector2(26, 5), Color(0.12, 0.55, 0.30))
+	var legend := Label.new()
+	legend.text = "■ SECURITY     ■ MEDICAL"
+	legend.position = Vector2(8, 292)
+	legend.add_theme_font_size_override("font_size", 9)
+	legend.add_theme_color_override("font_color", Color(0.65, 0.75, 0.78))
+	map.add_child(legend)
+	map_marker = ColorRect.new()
+	map_marker.size = Vector2(10, 10)
+	map_marker.color = Color(0.25, 1.0, 0.65)
+	map.add_child(map_marker)
+
+func _add_map_block(parent: Control, pos: Vector2, block_size: Vector2, color: Color) -> void:
+	var block := ColorRect.new()
+	block.position = pos
+	block.size = block_size
+	block.color = color
+	parent.add_child(block)
+
+func _update_map_marker() -> void:
+	if not is_instance_valid(map_marker) or not is_instance_valid(player):
+		return
+	var px := clampf(110.0 + player.global_position.x * 7.0, 94.0, 126.0)
+	var py := clampf(28.0 + (3.0 - player.global_position.z) * 7.0, 28.0, 285.0)
+	map_marker.position = Vector2(px - 5.0, py - 5.0)
+
+func _toggle_map() -> void:
+	if is_instance_valid(map_panel):
+		map_panel.visible = not map_panel.visible
 
 func _add_button(canvas: CanvasLayer, title: String, offset: Vector2, key: String) -> void:
 	var button := Button.new()
