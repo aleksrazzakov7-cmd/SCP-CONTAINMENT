@@ -42,6 +42,8 @@ var selected_role := "Охранник"
 var role_dialog: AcceptDialog
 var role_select: OptionButton
 var faction_select: OptionButton
+var science_vials: int = 0
+var chamber_active := false
 
 func _ready() -> void:
 	_build_facility()
