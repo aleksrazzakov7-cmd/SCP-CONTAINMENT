@@ -180,9 +180,9 @@ func _build_scp() -> void:
 func _update_scp(delta: float) -> void:
 	var to_player := player.global_position - scp.global_position
 	var distance := to_player.length()
-	var camera_forward := -player.camera.global_transform.basis.z
-	var to_scp := (scp.global_position + Vector3.UP - player.camera.global_position).normalized()
-	var watched := camera_forward.dot(to_scp) > 0.52 and distance < 18.0
+	var camera_forward: Vector3 = -player.camera.global_transform.basis.z
+	var to_scp: Vector3 = (scp.global_position + Vector3.UP - player.camera.global_position).normalized()
+	var watched: bool = camera_forward.dot(to_scp) > 0.52 and distance < 18.0
 	if not watched and distance > 1.8:
 		var direction := Vector3(to_player.x, 0, to_player.z).normalized()
 		scp.global_position += direction * scp_speed * delta
