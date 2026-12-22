@@ -182,6 +182,8 @@ func _build_menu() -> void:
 	_add_menu_button(grid, "СЛОЖНОСТЬ", _cycle_difficulty, "⚑", false)
 	_add_menu_button(grid, "ОБ ИГРЕ", _show_about, "ⓘ", false)
 	_add_menu_button(actions, "ВЫХОД", _exit_game, "⏻", false)
+	_set_menu_button_label("ГРАФИКА", "ГРАФИКА: " + ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ", "УЛЬТРА"][graphics_quality])
+	_set_menu_button_label("СЛОЖНОСТЬ", "СЛОЖНОСТЬ: " + ["ЛЁГКАЯ", "НОРМАЛЬНАЯ", "СЛОЖНАЯ"][difficulty])
 
 	var status := Label.new()
 	status.text = "SECURITY LEVEL: CRITICAL     //     ALL SECTORS LOCKED"
