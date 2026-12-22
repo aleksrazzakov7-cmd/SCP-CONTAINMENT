@@ -14,6 +14,10 @@ var game_over := false
 var game_started := false
 var paused := false
 var graphics_high := true
+var graphics_quality := 2
+var brightness := 1.0
+var master_volume := 0.8
+var world_environment: WorldEnvironment
 const MODULAR_ASSET_ROOT := "res://Assets/Quaternius/Modular SciFi MegaKit[Standard]/glTF/"
 var menu_layer: CanvasLayer
 var menu_root: Control
@@ -31,6 +35,7 @@ var move_buttons: Dictionary = {}
 
 func _ready() -> void:
 	_build_facility()
+	_load_game_settings()
 	_build_player()
 	_build_scp()
 	_build_keycard()
@@ -265,25 +270,96 @@ func _start_game() -> void:
 
 func _show_settings() -> void:
 	var dialog := AcceptDialog.new()
-	dialog.title = "НАСТРОЙКИ УПРАВЛЕНИЯ"
-	dialog.dialog_text = "ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ"
-	var slider := HSlider.new()
-	slider.min_value = 0.001
-	slider.max_value = 0.008
-	slider.step = 0.0002
-	slider.value = player.look_sensitivity
-	slider.custom_minimum_size = Vector2(320, 38)
-	slider.value_changed.connect(func(value: float): player.set_look_sensitivity(value))
-	dialog.add_child(slider)
+	dialog.title = "НАСТРОЙКИ"
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	dialog.add_child(stack)
+
+	_add_setting_slider(stack, "ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ", 0.001, 0.008, 0.0002, player.look_sensitivity, func(value: float): player.set_look_sensitivity(value))
+	_add_setting_slider(stack, "ЯРКОСТЬ", 0.65, 1.4, 0.05, brightness, func(value: float):
+		brightness = value
+		_apply_game_settings()
+		_save_game_settings()
+	)
+	_add_setting_slider(stack, "ГРОМКОСТЬ", 0.0, 1.0, 0.05, master_volume, func(value: float):
+		master_volume = value
+		_apply_game_settings()
+		_save_game_settings()
+	)
+
+	var quality_label := Label.new()
+	quality_label.text = "КАЧЕСТВО ГРАФИКИ"
+	stack.add_child(quality_label)
+	var quality := OptionButton.new()
+	quality.add_item("НИЗКОЕ", 0)
+	quality.add_item("СРЕДНЕЕ", 1)
+	quality.add_item("ВЫСОКОЕ", 2)
+	quality.add_item("УЛЬТРА", 3)
+	quality.select(graphics_quality)
+	quality.item_selected.connect(_set_graphics_quality)
+	stack.add_child(quality)
+
 	menu_root.add_child(dialog)
-	dialog.popup_centered(Vector2i(430, 180))
+	dialog.popup_centered(Vector2i(500, 430))
+
+func _add_setting_slider(parent: Control, caption: String, minimum: float, maximum: float, step: float, current: float, callback: Callable) -> void:
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 4)
+	var label := Label.new()
+	label.text = caption
+	label.add_theme_font_size_override("font_size", 13)
+	group.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = step
+	slider.value = current
+	slider.custom_minimum_size = Vector2(400, 30)
+	slider.value_changed.connect(callback)
+	group.add_child(slider)
+	parent.add_child(group)
+
+func _load_game_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://settings.cfg") == OK:
+		brightness = float(config.get_value("display", "brightness", 1.0))
+		master_volume = float(config.get_value("audio", "master_volume", 0.8))
+		graphics_quality = int(config.get_value("display", "graphics_quality", 2))
+	_apply_game_settings()
+
+func _save_game_settings() -> void:
+	var config := ConfigFile.new()
+	config.load("user://settings.cfg")
+	config.set_value("display", "brightness", brightness)
+	config.set_value("display", "graphics_quality", graphics_quality)
+	config.set_value("audio", "master_volume", master_volume)
+	config.save("user://settings.cfg")
+
+func _apply_game_settings() -> void:
+	if is_instance_valid(world_environment) and world_environment.environment:
+		world_environment.environment.adjustment_enabled = true
+		world_environment.environment.adjustment_brightness = brightness
+	var master_bus := AudioServer.get_bus_index("Master")
+	if master_bus >= 0:
+		AudioServer.set_bus_volume_db(master_bus, linear_to_db(maxf(master_volume, 0.001)))
+	var scales := [0.60, 0.75, 0.90, 1.0]
+	get_viewport().scaling_3d_scale = scales[clampi(graphics_quality, 0, 3)]
+
+func _set_graphics_quality(value: int) -> void:
+	graphics_quality = clampi(value, 0, 3)
+	graphics_high = graphics_quality >= 2
+	_apply_game_settings()
+	_save_game_settings()
 
 func _toggle_graphics() -> void:
-	graphics_high = not graphics_high
-	get_viewport().scaling_3d_scale = 1.0 if graphics_high else 0.75
+	graphics_quality = (graphics_quality + 1) % 4
+	graphics_high = graphics_quality >= 2
+	_apply_game_settings()
+	_save_game_settings()
+	var labels := ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ", "УЛЬТРА"]
 	for child in menu_root.find_children("*", "Button", true, false):
-		if child is Button and child.text.begins_with("ГРАФИКА:"):
-			child.text = "ГРАФИКА: ВЫСОКАЯ" if graphics_high else "ГРАФИКА: ЭКОНОМ"
+		if child is Button and child.text.contains("ГРАФИКА"):
+			child.text = "◈    ГРАФИКА: " + labels[graphics_quality]
 
 func _show_controls() -> void:
 	var dialog := AcceptDialog.new()
@@ -343,7 +419,7 @@ func _show_end_screen(won: bool) -> void:
 			item.pressed.connect(_restart_game)
 
 func _build_facility() -> void:
-	var world := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.012, 0.019, 0.028)
@@ -354,8 +430,8 @@ func _build_facility() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.12, 0.17, 0.22)
 	environment.fog_density = 0.012
-	world.environment = environment
-	add_child(world)
+	world_environment.environment = environment
+	add_child(world_environment)
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-38, -28, 0)
 	key_light.light_color = Color(0.66, 0.76, 0.86)
