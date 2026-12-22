@@ -192,7 +192,8 @@ func _build_menu() -> void:
 
 func _add_menu_button(parent: Control, caption: String, action: Callable, symbol := "•", primary := false) -> void:
 	var button := Button.new()
-	button.text = symbol + "    " + caption
+	button.name = "MenuButton_" + str(_menu_icon_index(caption))
+	button.set_meta("menu_caption", caption)
 	button.custom_minimum_size = Vector2(0, 64 if primary else 58)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -203,8 +204,8 @@ func _add_menu_button(parent: Control, caption: String, action: Callable, symbol
 	normal.border_color = Color(0.18, 0.78, 0.82, 0.95) if primary else Color(0.14, 0.30, 0.35, 0.9)
 	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(8)
-	normal.content_margin_left = 18
-	normal.content_margin_right = 14
+	normal.content_margin_left = 12
+	normal.content_margin_right = 12
 	button.add_theme_stylebox_override("normal", normal)
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color(0.06, 0.27, 0.30, 1.0) if primary else Color(0.055, 0.13, 0.15, 1.0)
@@ -213,8 +214,54 @@ func _add_menu_button(parent: Control, caption: String, action: Callable, symbol
 	var pressed := hover.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color(0.02, 0.13, 0.16, 1.0)
 	button.add_theme_stylebox_override("pressed", pressed)
+
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(30, 30)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var atlas := load("res://Assets/UI/menu_icons.svg") as Texture2D
+	if atlas:
+		var frame := AtlasTexture.new()
+		frame.atlas = atlas
+		frame.region = Rect2(float(_menu_icon_index(caption) * 64), 0, 64, 64)
+		icon.texture = frame
+	row.add_child(icon)
+	var label := Label.new()
+	label.name = "MenuLabel"
+	label.text = caption
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 17 if primary else 14)
+	label.add_theme_color_override("font_color", Color(0.92, 0.97, 0.98))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(label)
+	button.add_child(row)
 	button.pressed.connect(action)
 	parent.add_child(button)
+
+func _menu_icon_index(caption: String) -> int:
+	match caption:
+		"НОВАЯ ИГРА": return 0
+		"ПРОДОЛЖИТЬ": return 1
+		"НАСТРОЙКИ": return 2
+		"УПРАВЛЕНИЕ": return 3
+		"ГРАФИКА": return 4
+		"СЛОЖНОСТЬ": return 5
+		"ОБ ИГРЕ": return 6
+		"ВЫХОД": return 7
+	return 0
+
+func _set_menu_button_label(caption: String, value: String) -> void:
+	for item in menu_root.find_children("*", "Button", true, false):
+		if item is Button and item.get_meta("menu_caption", "") == caption:
+			var label := item.find_child("MenuLabel", true, false) as Label
+			if label:
+				label.text = value
 
 func _continue_game() -> void:
 	var save := ConfigFile.new()
@@ -239,9 +286,7 @@ func _cycle_difficulty() -> void:
 	difficulty = (difficulty + 1) % 3
 	var labels := ["ЛЁГКАЯ", "НОРМАЛЬНАЯ", "СЛОЖНАЯ"]
 	scp_speed = [0.85, 1.25, 1.75][difficulty]
-	for item in menu_root.find_children("*", "Button", true, false):
-		if item is Button and item.text.contains("СЛОЖНОСТЬ"):
-			item.text = "⚑    СЛОЖНОСТЬ: " + labels[difficulty]
+	_set_menu_button_label("СЛОЖНОСТЬ", "СЛОЖНОСТЬ: " + labels[difficulty])
 	var config := ConfigFile.new()
 	config.load("user://settings.cfg")
 	config.set_value("game", "difficulty", difficulty)
@@ -373,9 +418,7 @@ func _toggle_graphics() -> void:
 	_apply_game_settings()
 	_save_game_settings()
 	var labels := ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ", "УЛЬТРА"]
-	for child in menu_root.find_children("*", "Button", true, false):
-		if child is Button and child.text.contains("ГРАФИКА"):
-			child.text = "◈    ГРАФИКА: " + labels[graphics_quality]
+	_set_menu_button_label("ГРАФИКА", "ГРАФИКА: " + labels[graphics_quality])
 
 func _show_controls() -> void:
 	var dialog := AcceptDialog.new()
@@ -428,8 +471,9 @@ func _show_end_screen(won: bool) -> void:
 		menu_alert_label.text = "●  МИССИЯ ВЫПОЛНЕНА" if won else "●  СВЯЗЬ С ПЕРСОНАЛОМ ПОТЕРЯНА"
 		menu_alert_label.add_theme_color_override("font_color", Color(0.25, 0.95, 0.55) if won else Color(1.0, 0.27, 0.18))
 	for item in menu_root.find_children("*", "Button", true, false):
-		if item is Button and item.text.contains("НОВАЯ ИГРА"):
-			item.text = "↻    ПОВТОРИТЬ МИССИЮ"
+		if item is Button and item.get_meta("menu_caption", "") == "НОВАЯ ИГРА":
+			_set_menu_button_label("НОВАЯ ИГРА", "ПОВТОРИТЬ МИССИЮ")
+			item.set_meta("menu_caption", "ПОВТОРИТЬ МИССИЮ")
 			for connection in item.pressed.get_connections():
 				item.pressed.disconnect(connection.callable)
 			item.pressed.connect(_restart_game)
