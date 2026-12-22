@@ -562,13 +562,9 @@ func _build_modular_dressing() -> void:
 	for x in [-10.0, 10.0]:
 		for z in [-8.0, -12.0, -16.0, -20.0, -24.0, -28.0, -32.0, -36.0, -40.0, -44.0, -48.0]:
 			_spawn_modular_asset("Platforms/Platform_Metal.gltf", Vector3(x, 0.018, z))
-	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(7.7, 0.0, -9.2), 180.0)
-	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(9.2, 0.0, -9.2), 180.0)
-	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(10.7, 0.0, -9.2), 180.0)
 	_spawn_modular_asset("Props/Prop_Light_Wide.gltf", Vector3(8.5, 3.25, -10.5), 90.0)
 	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(0.0, 3.15, -14.0))
 	_spawn_modular_asset("Columns/Column_Pipes.gltf", Vector3(11.5, 0.0, -12.5), 0.0, 0.62)
-	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(-8.5, 0.0, -17.5), 0.0)
 	_spawn_modular_asset("Props/Prop_Light_Wide.gltf", Vector3(-8.5, 3.25, -18.0), 90.0)
 	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(-8.5, 2.8, -20.0), 90.0)
 	_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(2.7, 0.0, -24.0))
@@ -619,10 +615,14 @@ func _collect_modular_bounds(node: Node, parent_transform: Transform3D, state: A
 func _build_side_room(side: int, room_name: String, center: Vector3, accent: Color) -> void:
 	var x := center.x
 	var z := center.z
-	add_child(_box(Vector3(x, -0.14, z), Vector3(7.8, 0.28, 8.0), Color(0.08, 0.10, 0.12)))
-	add_child(_box(Vector3(x + side * 3.9, 1.65, z), Vector3(0.25, 3.3, 8.0), Color(0.16, 0.19, 0.21)))
-	add_child(_box(Vector3(x, 1.65, z - 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21)))
-	add_child(_box(Vector3(x, 1.65, z + 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21)))
+	add_child(_box(Vector3(x, -0.14, z), Vector3(7.8, 0.28, 8.0), Color(0.08, 0.10, 0.12), false))
+	add_child(_box(Vector3(x + side * 3.9, 1.65, z), Vector3(0.25, 3.3, 8.0), Color(0.16, 0.19, 0.21), false))
+	add_child(_box(Vector3(x, 1.65, z - 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21), false))
+	add_child(_box(Vector3(x, 1.65, z + 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21), false))
+	for wall_offset in [-2.0, 2.0]:
+		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(x + side * 3.9, 0.0, z + wall_offset))
+		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(x + wall_offset, 0.0, z - 4.0), 90.0)
+		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(x + wall_offset, 0.0, z + 4.0), 90.0)
 	var back_light := OmniLight3D.new()
 	back_light.position = Vector3(x, 2.8, z)
 	back_light.light_color = accent
@@ -631,11 +631,12 @@ func _build_side_room(side: int, room_name: String, center: Vector3, accent: Col
 	add_child(back_light)
 	add_child(_visual_box(Vector3(x, 3.25, z), Vector3(2.0, 0.08, 0.7), accent, true))
 	_build_sign(Vector3(x, 2.4, z - 3.65), room_name)
-	for i in range(3):
-		var desk := _visual_box(Vector3(x - 1.8 + float(i) * 1.8, 0.85, z + 1.0), Vector3(1.35, 0.12, 0.8), Color(0.12, 0.15, 0.17))
-		add_child(desk)
-		add_child(_visual_box(Vector3(x - 1.8 + float(i) * 1.8, 1.25, z + 0.95), Vector3(0.8, 0.55, 0.06), Color(0.02, 0.22, 0.27), true))
-	add_child(_box(Vector3(x, 0.7, z - 2.9), Vector3(1.4, 1.4, 0.6), Color(0.18, 0.20, 0.21)))
+	if room_name.contains("SECURITY") or room_name.contains("POWER") or room_name.contains("HEAVY"):
+		for i in range(3):
+			_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(x - 1.8 + float(i) * 1.8, 0.0, z + 1.0), 180.0 if side > 0 else 0.0)
+	else:
+		_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(x - 1.4, 0.0, z + 1.0))
+		_spawn_modular_asset("Props/Prop_Crate4.gltf", Vector3(x + 1.4, 0.0, z + 1.0))
 
 func _build_storage_room() -> void:
 	var x := 0.0
