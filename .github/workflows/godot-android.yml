@@ -69,6 +69,7 @@ jobs:
           curl -fL --retry 3 https://store.godotengine.org/asset/quaternius/modular-sci-fi-megakit/download/143/ -o /tmp/modular-scifi.zip
           unzip -q /tmp/modular-scifi.zip -d Assets/Quaternius
           ASSET_DIR="Assets/Quaternius/Modular SciFi MegaKit[Standard]"
+          chmod -R u+rwX "$ASSET_DIR"
           rm -rf "$ASSET_DIR/FBX" "$ASSET_DIR/FBX (Unity)" "$ASSET_DIR/OBJ"
           python3 - <<'PY'
           import json, pathlib
