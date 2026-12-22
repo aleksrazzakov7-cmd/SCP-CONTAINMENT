@@ -306,6 +306,25 @@ func _show_end_screen(won: bool) -> void:
 							item.pressed.connect(_restart_game)
 
 func _build_facility() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.012, 0.019, 0.028)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.34, 0.43, 0.52)
+	environment.ambient_light_energy = 0.58
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.12, 0.17, 0.22)
+	environment.fog_density = 0.012
+	world.environment = environment
+	add_child(world)
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-38, -28, 0)
+	key_light.light_color = Color(0.66, 0.76, 0.86)
+	key_light.light_energy = 0.32
+	key_light.shadow_enabled = true
+	add_child(key_light)
 	var floor_mat := Color(0.10, 0.12, 0.14)
 	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), floor_mat))
 	add_child(_visual_box(Vector3(0, 3.55, -12), Vector3(8.3, 0.2, 32), Color(0.055, 0.07, 0.085)))
