@@ -82,6 +82,13 @@ jobs:
                   image["uri"] = "../../Textures/" + name
                   if not (path.parent / image["uri"]).is_file():
                       missing.append(str(path) + " -> " + name)
+              for buffer in data.get("buffers", []):
+                  if not (path.parent / buffer["uri"]).is_file():
+                      fallback = path.stem + ".bin"
+                      if (path.parent / fallback).is_file():
+                          buffer["uri"] = fallback
+                      else:
+                          missing.append(str(path) + " -> " + buffer["uri"])
               path.write_text(json.dumps(data, separators=(",", ":")))
           if missing:
               raise SystemExit("Missing glTF textures: " + "; ".join(missing[:10]))
