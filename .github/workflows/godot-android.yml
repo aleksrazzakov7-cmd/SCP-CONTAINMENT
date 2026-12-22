@@ -64,6 +64,9 @@ jobs:
       - name: Import project
         run: godot --headless --path . --editor --import
 
+      - name: Validate GDScript before export
+        run: godot --headless --path . --check-only --script res://main.gd
+
       - name: Export Android APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/.android/debug.keystore
