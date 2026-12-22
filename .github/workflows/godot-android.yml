@@ -30,11 +30,11 @@ jobs:
           use_preset_export_path: true
           presets_to_export: Android
       - name: Verify APK exists
-        run: test -s build/SCP-Containment.apk
+        run: test -s build/Android/SCP-Containment.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SCP-CONTAINMENT-Android-APK
-          path: build/SCP-Containment.apk
+          path: build/Android/SCP-Containment.apk
           if-no-files-found: error
           retention-days: 14
