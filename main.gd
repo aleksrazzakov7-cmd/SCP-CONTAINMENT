@@ -11,6 +11,11 @@ var flashlight_battery := 100.0
 var health := 100.0
 var damage_cooldown := 0.0
 var game_over := false
+var game_started := false
+var paused := false
+var menu_layer: CanvasLayer
+var menu_root: Control
+var hud_layer: CanvasLayer
 var scp: Node3D
 var scp_speed := 1.25
 var message_label: Label
@@ -25,10 +30,14 @@ func _ready() -> void:
 	_build_scp()
 	_build_keycard()
 	_build_hud()
+	_build_menu()
+	player.set_process(false)
+	player.set_physics_process(false)
+	scp.visible = false
 	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
 
 func _process(delta: float) -> void:
-	if game_over:
+	if not game_started or paused or game_over:
 		return
 	_update_scp(delta)
 	_update_flashlight(delta)
@@ -37,15 +46,141 @@ func _process(delta: float) -> void:
 		game_over = true
 		player.set_move(Vector2.ZERO)
 		_show_message("ОБЪЕКТ ПОКИНУЛ ЗОНУ. МИССИЯ ВЫПОЛНЕНА.")
+		_show_end_screen(true)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenDrag:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and game_started:
+		_toggle_pause()
+	elif event is InputEventScreenDrag and game_started and not paused:
 		player.add_look_delta(event.relative)
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	elif event is InputEventMouseMotion and game_started and not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		player.add_look_delta(event.relative)
 
+func _build_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	menu_root = Control.new()
+	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(menu_root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.008, 0.012, 0.018, 0.97)
+	menu_root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 500)
+	center.add_child(panel)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.04, 0.055, 0.98)
+	style.border_color = Color(0.12, 0.55, 0.62)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 34
+	style.content_margin_right = 34
+	style.content_margin_top = 28
+	style.content_margin_bottom = 28
+	panel.add_theme_stylebox_override("panel", style)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	panel.add_child(stack)
+	var logo := Label.new()
+	logo.text = "SCP"
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.add_theme_font_size_override("font_size", 64)
+	logo.add_theme_color_override("font_color", Color(0.78, 0.86, 0.88))
+	stack.add_child(logo)
+	var subtitle := Label.new()
+	subtitle.text = "CONTAINMENT  //  SITE-19"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.add_theme_color_override("font_color", Color(0.15, 0.78, 0.82))
+	stack.add_child(subtitle)
+	var line := HSeparator.new()
+	stack.add_child(line)
+	var info := Label.new()
+	info.text = "НАРУШЕНИЕ УДЕРЖАНИЯ\nОБЪЕКТ SCP-173 ПОКИНУЛ КАМЕРУ"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 15)
+	info.add_theme_color_override("font_color", Color(0.75, 0.45, 0.38))
+	stack.add_child(info)
+	_add_menu_button(stack, "НОВАЯ ИГРА", _start_game)
+	_add_menu_button(stack, "УПРАВЛЕНИЕ", _show_controls)
+	_add_menu_button(stack, "ВЫХОД В МЕНЮ", _return_to_menu)
+	var footer := Label.new()
+	footer.text = "CLASSIFIED  •  FOUNDATION PERSONNEL ONLY"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", Color(0.35, 0.43, 0.48))
+	stack.add_child(footer)
+
+func _add_menu_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 52)
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_color_override("font_color", Color(0.82, 0.91, 0.93))
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+func _start_game() -> void:
+	game_started = true
+	paused = false
+	menu_layer.hide()
+	hud_layer.show()
+	player.visible = true
+	player.set_process(true)
+	player.set_physics_process(true)
+	scp.visible = true
+	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
+
+func _show_controls() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "УПРАВЛЕНИЕ"
+	dialog.dialog_text = "ЛЕВАЯ СТОРОНА: ДВИЖЕНИЕ\nПРАВАЯ СТОРОНА: ПОВОРОТ КАМЕРЫ\nUSE: ПОДОБРАТЬ КАРТУ / ОТКРЫТЬ ДВЕРЬ\nLIGHT: ФОНАРИК\nCAM: ПЕРВОЕ / ТРЕТЬЕ ЛИЦО\nPAUSE: ПАУЗА"
+	menu_root.add_child(dialog)
+	dialog.popup_centered()
+
+func _toggle_pause() -> void:
+	if not game_started or game_over:
+		return
+	paused = not paused
+	player.set_physics_process(not paused)
+	if paused:
+		menu_layer.show()
+		hud_layer.hide()
+		_show_message("ПАУЗА")
+	else:
+		menu_layer.hide()
+		hud_layer.show()
+
+func _return_to_menu() -> void:
+	if not game_started:
+		return
+	paused = true
+	player.set_physics_process(false)
+	player.set_move(Vector2.ZERO)
+	menu_layer.show()
+	hud_layer.hide()
+
+func _show_end_screen(won: bool) -> void:
+	menu_layer.show()
+	hud_layer.hide()
+	for child in menu_root.get_children():
+		if child is CenterContainer:
+			for panel in child.get_children():
+				if panel is PanelContainer:
+					for item in panel.get_child(0).get_children():
+						if item is Label and item.text == "ОБЪЕКТ SCP-173 ПОКИНУЛ КАМЕРУ":
+							item.text = "МИССИЯ ВЫПОЛНЕНА" if won else "СВЯЗЬ С ПЕРСОНАЛОМ ПОТЕРЯНА"
+						if item is Button:
+							item.disabled = true
+
 func _build_facility() -> void:
-	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), Color(0.10, 0.12, 0.14)))
+	var floor_mat := Color(0.10, 0.12, 0.14)
+	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), floor_mat))
 	for x in [-4.15, 4.15]:
 		add_child(_box(Vector3(x, 1.7, -14.5), Vector3(0.3, 3.4, 38), Color(0.17, 0.20, 0.22)))
 	for z in [3.8, -8.0, -20.0]:
@@ -57,13 +192,47 @@ func _build_facility() -> void:
 		lamp.light_energy = 0.65
 		lamp.omni_range = 7.0
 		add_child(lamp)
-		var panel := _visual_box(Vector3(0, 3.36, z), Vector3(1.7, 0.08, 0.55), Color(0.35, 0.55, 0.68), true)
-		add_child(panel)
+		add_child(_visual_box(Vector3(0, 3.36, z), Vector3(1.7, 0.08, 0.55), Color(0.35, 0.55, 0.68), true))
+	_build_side_room(1, "SECURITY CONTROL", Vector3(8.5, 0, -10.5), Color(0.10, 0.22, 0.25))
+	_build_side_room(-1, "MEDICAL WING", Vector3(-8.5, 0, -18.0), Color(0.24, 0.12, 0.13))
+	_build_storage_room()
 	_build_door()
 	_build_exit()
 	add_child(_box(Vector3(0, -0.15, -31.0), Vector3(8, 0.3, 6.5), Color(0.07, 0.09, 0.11)))
 	_build_sign(Vector3(0, 2.45, -7.65), "AUTHORIZED PERSONNEL ONLY  •  SECTOR A")
 	_build_sign(Vector3(0, 2.35, -19.65), "WARNING  •  CONTAINMENT BREACH")
+	_build_sign(Vector3(0, 2.4, 2.0), "SITE-19  /  ADMINISTRATION BLOCK")
+	_build_sign(Vector3(0, 2.4, -23.0), "CONTAINMENT ZONE  •  KEEP SILENT")
+
+func _build_side_room(side: int, room_name: String, center: Vector3, accent: Color) -> void:
+	var x := center.x
+	var z := center.z
+	add_child(_box(Vector3(x, -0.14, z), Vector3(7.8, 0.28, 8.0), Color(0.08, 0.10, 0.12)))
+	add_child(_box(Vector3(x + side * 3.9, 1.65, z), Vector3(0.25, 3.3, 8.0), Color(0.16, 0.19, 0.21)))
+	add_child(_box(Vector3(x, 1.65, z - 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21)))
+	add_child(_box(Vector3(x, 1.65, z + 4.0), Vector3(7.8, 3.3, 0.25), Color(0.16, 0.19, 0.21)))
+	var back_light := OmniLight3D.new()
+	back_light.position = Vector3(x, 2.8, z)
+	back_light.light_color = accent
+	back_light.light_energy = 0.85
+	back_light.omni_range = 8.0
+	add_child(back_light)
+	add_child(_visual_box(Vector3(x, 3.25, z), Vector3(2.0, 0.08, 0.7), accent, true))
+	_build_sign(Vector3(x, 2.4, z - 3.65), room_name)
+	for i in range(3):
+		var desk := _visual_box(Vector3(x - 1.8 + float(i) * 1.8, 0.85, z + 1.0), Vector3(1.35, 0.12, 0.8), Color(0.12, 0.15, 0.17))
+		add_child(desk)
+		add_child(_visual_box(Vector3(x - 1.8 + float(i) * 1.8, 1.25, z + 0.95), Vector3(0.8, 0.55, 0.06), Color(0.02, 0.22, 0.27), true))
+	add_child(_box(Vector3(x, 0.7, z - 2.9), Vector3(1.4, 1.4, 0.6), Color(0.18, 0.20, 0.21)))
+
+func _build_storage_room() -> void:
+	var x := 0.0
+	var z := -24.0
+	add_child(_box(Vector3(x, 0.0, z), Vector3(7.8, 0.3, 5.0), Color(0.09, 0.10, 0.11)))
+	for side in [-1.0, 1.0]:
+		for row in range(2):
+			add_child(_visual_box(Vector3(side * 2.6, 0.8 + float(row) * 1.0, z + 0.5), Vector3(1.2, 0.9, 1.1), Color(0.25, 0.20, 0.14)))
+	add_child(_visual_box(Vector3(0, 1.0, z + 1.0), Vector3(1.4, 1.8, 0.12), Color(0.16, 0.19, 0.21)))
 
 func _visual_box(pos: Vector3, size: Vector3, color: Color, emissive := false) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
@@ -249,7 +418,9 @@ func _update_hud(_delta: float) -> void:
 
 func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
+	canvas.layer = 2
 	add_child(canvas)
+	hud_layer = canvas
 	var bg := ColorRect.new()
 	bg.color = Color(0.015, 0.02, 0.025, 0.88)
 	bg.position = Vector2(12, 12)
@@ -278,6 +449,7 @@ func _build_hud() -> void:
 	_add_action(canvas, "USE", Vector2(-175, -105), _interact)
 	_add_action(canvas, "LIGHT", Vector2(-175, -190), _toggle_flashlight)
 	_add_action(canvas, "CAM", Vector2(-175, -275), _toggle_camera)
+	_add_action(canvas, "PAUSE", Vector2(-175, -360), _toggle_pause)
 
 func _add_button(canvas: CanvasLayer, title: String, offset: Vector2, key: String) -> void:
 	var button := Button.new()
