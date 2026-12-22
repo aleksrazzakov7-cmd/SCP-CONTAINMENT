@@ -143,7 +143,7 @@ func _toggle_graphics() -> void:
 	graphics_high = not graphics_high
 	get_viewport().scaling_3d_scale = 1.0 if graphics_high else 0.75
 	for child in menu_root.find_children("*", "Button", true, false):
-		if child.text.begins_with("ГРАФИКА:"):
+		if child is Button and child.text.begins_with("ГРАФИКА:"):
 			child.text = "ГРАФИКА: ВЫСОКАЯ" if graphics_high else "ГРАФИКА: ЭКОНОМ"
 
 func _show_controls() -> void:
