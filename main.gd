@@ -390,7 +390,7 @@ func _spawn_modular_asset(relative_path: String, target: Vector3, yaw_degrees :=
 	if bool(bounds_state[0]):
 		var bounds: AABB = bounds_state[1]
 		var local_floor_center := Vector3(bounds.position.x + bounds.size.x * 0.5, bounds.position.y, bounds.position.z + bounds.size.z * 0.5)
-		holder.position = target - holder.basis * (local_floor_center * uniform_scale)
+		holder.position = target - holder.basis * local_floor_center
 	else:
 		holder.position = target
 	return holder
