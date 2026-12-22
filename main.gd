@@ -76,8 +76,20 @@ func _build_door() -> void:
 	panel.material_override = material
 	panel.position.y = 1.4
 	door.add_child(panel)
-	var frame := _box(Vector3(0, 1.5, -8.12), Vector3(2.8, 3.1, 0.25), Color(0.08, 0.10, 0.12))
-	add_child(frame)
+	var left_frame := _box(Vector3(-1.38, 1.5, -8.12), Vector3(0.18, 3.1, 0.25), Color(0.08, 0.10, 0.12))
+	var right_frame := _box(Vector3(1.38, 1.5, -8.12), Vector3(0.18, 3.1, 0.25), Color(0.08, 0.10, 0.12))
+	var top_frame := _box(Vector3(0, 2.98, -8.12), Vector3(2.8, 0.18, 0.25), Color(0.08, 0.10, 0.12))
+	add_child(left_frame)
+	add_child(right_frame)
+	add_child(top_frame)
+	var door_body := StaticBody3D.new()
+	door_body.position.y = 1.4
+	door.add_child(door_body)
+	var door_collision := CollisionShape3D.new()
+	var door_shape := BoxShape3D.new()
+	door_shape.size = Vector3(2.4, 2.8, 0.18)
+	door_collision.shape = door_shape
+	door_body.add_child(door_collision)
 	var label := Label3D.new()
 	label.text = "A-01  /  CONTAINMENT"
 	label.position = Vector3(0, 2.0, -7.78)
