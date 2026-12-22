@@ -17,6 +17,7 @@ var graphics_high := true
 var graphics_quality := 2
 var brightness := 1.0
 var master_volume := 0.8
+var difficulty := 1
 var world_environment: WorldEnvironment
 const MODULAR_ASSET_ROOT := "res://Assets/Quaternius/Modular SciFi MegaKit[Standard]/glTF/"
 var menu_layer: CanvasLayer
@@ -178,6 +179,7 @@ func _build_menu() -> void:
 	_add_menu_button(grid, "НАСТРОЙКИ", _show_settings, "⚙", false)
 	_add_menu_button(grid, "УПРАВЛЕНИЕ", _show_controls, "⌖", false)
 	_add_menu_button(grid, "ГРАФИКА", _toggle_graphics, "◈", false)
+	_add_menu_button(grid, "СЛОЖНОСТЬ", _cycle_difficulty, "⚑", false)
 	_add_menu_button(grid, "ОБ ИГРЕ", _show_about, "ⓘ", false)
 	_add_menu_button(actions, "ВЫХОД", _exit_game, "⏻", false)
 
@@ -233,6 +235,18 @@ func _continue_game() -> void:
 	flashlight.visible = flashlight_on
 	_show_message("ПРОГРЕСС ВОССТАНОВЛЕН")
 
+func _cycle_difficulty() -> void:
+	difficulty = (difficulty + 1) % 3
+	var labels := ["ЛЁГКАЯ", "НОРМАЛЬНАЯ", "СЛОЖНАЯ"]
+	scp_speed = [0.85, 1.25, 1.75][difficulty]
+	for item in menu_root.find_children("*", "Button", true, false):
+		if item is Button and item.text.contains("СЛОЖНОСТЬ"):
+			item.text = "⚑    СЛОЖНОСТЬ: " + labels[difficulty]
+	var config := ConfigFile.new()
+	config.load("user://settings.cfg")
+	config.set_value("game", "difficulty", difficulty)
+	config.save("user://settings.cfg")
+
 func _show_about() -> void:
 	var dialog := AcceptDialog.new()
 	dialog.title = "ОБ ИГРЕ"
@@ -247,7 +261,8 @@ func _start_game() -> void:
 	game_started = true
 	paused = false
 	game_over = false
-	health = 100.0
+	health = [120.0, 100.0, 80.0][difficulty]
+	scp_speed = [0.85, 1.25, 1.75][difficulty]
 	damage_cooldown = 0.0
 	has_keycard = false
 	door_open = false
@@ -325,6 +340,7 @@ func _load_game_settings() -> void:
 		brightness = float(config.get_value("display", "brightness", 1.0))
 		master_volume = float(config.get_value("audio", "master_volume", 0.8))
 		graphics_quality = int(config.get_value("display", "graphics_quality", 2))
+		difficulty = clampi(int(config.get_value("game", "difficulty", 1)), 0, 2)
 	_apply_game_settings()
 
 func _save_game_settings() -> void:
