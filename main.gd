@@ -54,8 +54,6 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and game_started:
 		_toggle_pause()
-	elif event is InputEventScreenDrag and game_started and not paused:
-		player.add_look_delta(event.relative)
 	elif event is InputEventMouseMotion and game_started and not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		player.add_look_delta(event.relative)
 
@@ -111,6 +109,7 @@ func _build_menu() -> void:
 	stack.add_child(info)
 	_add_menu_button(stack, "НОВАЯ ИГРА", _start_game)
 	_add_menu_button(stack, "УПРАВЛЕНИЕ", _show_controls)
+	_add_menu_button(stack, "НАСТРОЙКИ", _show_settings)
 	_add_menu_button(stack, "ГРАФИКА: ВЫСОКАЯ", _toggle_graphics)
 	var footer := Label.new()
 	footer.text = "CLASSIFIED  •  FOUNDATION PERSONNEL ONLY"
@@ -138,6 +137,21 @@ func _start_game() -> void:
 	player.set_physics_process(true)
 	scp.visible = true
 	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
+
+func _show_settings() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "НАСТРОЙКИ УПРАВЛЕНИЯ"
+	dialog.dialog_text = "ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ"
+	var slider := HSlider.new()
+	slider.min_value = 0.001
+	slider.max_value = 0.008
+	slider.step = 0.0002
+	slider.value = player.look_sensitivity
+	slider.custom_minimum_size = Vector2(320, 38)
+	slider.value_changed.connect(func(value: float): player.set_look_sensitivity(value))
+	dialog.add_child(slider)
+	menu_root.add_child(dialog)
+	dialog.popup_centered(Vector2i(430, 180))
 
 func _toggle_graphics() -> void:
 	graphics_high = not graphics_high
@@ -471,15 +485,13 @@ func _build_hud() -> void:
 	message_label.add_theme_font_size_override("font_size", 16)
 	message_label.add_theme_color_override("font_color", Color(0.95, 0.35, 0.22))
 	canvas.add_child(message_label)
-	_add_button(canvas, "▲", Vector2(105, -155), "forward")
-	_add_button(canvas, "▼", Vector2(105, -65), "back")
-	_add_button(canvas, "◀", Vector2(15, -110), "left")
-	_add_button(canvas, "▶", Vector2(195, -110), "right")
 	_add_action(canvas, "USE", Vector2(-175, -105), _interact)
 	_add_action(canvas, "LIGHT", Vector2(-175, -190), _toggle_flashlight)
 	_add_action(canvas, "CAM", Vector2(-175, -275), _toggle_camera)
 	_add_action(canvas, "PAUSE", Vector2(-175, -360), _toggle_pause)
 	_add_action(canvas, "MAP", Vector2(-175, -445), _toggle_map)
+	_add_hold_action(canvas, "RUN", Vector2(-175, -530), true)
+	_add_hold_action(canvas, "CROUCH", Vector2(-175, -615), false)
 	_build_map(canvas)
 
 func _build_map(canvas: CanvasLayer) -> void:
@@ -558,6 +570,24 @@ func _add_button(canvas: CanvasLayer, title: String, offset: Vector2, key: Strin
 	button.modulate = Color(0.8, 0.9, 1.0, 0.82)
 	button.button_down.connect(func(): _set_move(key, true))
 	button.button_up.connect(func(): _set_move(key, false))
+	canvas.add_child(button)
+
+func _add_hold_action(canvas: CanvasLayer, title: String, offset: Vector2, sprint: bool) -> void:
+	var button := Button.new()
+	button.text = title
+	button.size = Vector2(105, 58)
+	button.position = Vector2(-125, 0) + offset
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.modulate = Color(0.85, 0.95, 1.0, 0.82)
+	if sprint:
+		button.button_down.connect(func(): player.set_sprinting(true))
+		button.button_up.connect(func(): player.set_sprinting(false))
+	else:
+		button.button_down.connect(func(): player.set_crouching(true))
+		button.button_up.connect(func(): player.set_crouching(false))
 	canvas.add_child(button)
 
 func _set_move(key: String, pressed: bool) -> void:
