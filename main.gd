@@ -723,16 +723,21 @@ func _build_map(canvas: CanvasLayer) -> void:
 	legend.add_theme_font_size_override("font_size", 9)
 	legend.add_theme_color_override("font_color", Color(0.65, 0.75, 0.78))
 	map.add_child(legend)
-	var room_labels := Label.new()
-	room_labels.text = "SECURITY                         MEDICAL\n\n\n\n\n\nSTORAGE / A-01"
-	room_labels.position = Vector2(10, 78)
-	room_labels.add_theme_font_size_override("font_size", 9)
-	room_labels.add_theme_color_override("font_color", Color(0.76, 0.84, 0.87))
-	map.add_child(room_labels)
+	_add_map_label(map, "SECURITY", Vector2(141, 98))
+	_add_map_label(map, "MEDICAL", Vector2(24, 176))
+	_add_map_label(map, "STORAGE", Vector2(88, 250))
 	map_marker = ColorRect.new()
 	map_marker.size = Vector2(10, 10)
 	map_marker.color = Color(0.25, 1.0, 0.65)
 	map.add_child(map_marker)
+
+func _add_map_label(parent: Control, value: String, position: Vector2) -> void:
+	var label := Label.new()
+	label.text = value
+	label.position = position
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(0.76, 0.84, 0.87))
+	parent.add_child(label)
 
 func _add_map_block(parent: Control, pos: Vector2, block_size: Vector2, color: Color) -> void:
 	var block := ColorRect.new()
