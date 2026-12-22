@@ -65,7 +65,9 @@ jobs:
         run: godot --headless --path . --editor --import
 
       - name: Validate GDScript before export
-        run: godot --headless --path . --check-only --script res://main.gd
+        run: |
+          godot --headless --path . --check-only --script res://main.gd
+          godot --headless --path . --quit-after 5
 
       - name: Export Android APK
         env:
