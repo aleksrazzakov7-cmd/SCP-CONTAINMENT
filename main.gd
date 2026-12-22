@@ -17,6 +17,7 @@ var graphics_high := true
 const MODULAR_ASSET_ROOT := "res://Assets/Quaternius/Modular SciFi MegaKit[Standard]/glTF/"
 var menu_layer: CanvasLayer
 var menu_root: Control
+var menu_alert_label: Label
 var hud_layer: CanvasLayer
 var map_panel: Control
 var map_marker: ColorRect
@@ -112,11 +113,11 @@ func _build_menu() -> void:
 	divider.color = Color(0.18, 0.68, 0.72, 0.9)
 	identity.add_child(divider)
 
-	var alert := Label.new()
-	alert.text = "●  CONTAINMENT BREACH"
-	alert.add_theme_font_size_override("font_size", 17)
-	alert.add_theme_color_override("font_color", Color(1.0, 0.27, 0.18))
-	identity.add_child(alert)
+	menu_alert_label = Label.new()
+	menu_alert_label.text = "●  CONTAINMENT BREACH"
+	menu_alert_label.add_theme_font_size_override("font_size", 17)
+	menu_alert_label.add_theme_color_override("font_color", Color(1.0, 0.27, 0.18))
+	identity.add_child(menu_alert_label)
 
 	var description := Label.new()
 	description.text = "SITE-19  /  EMERGENCY PROTOCOL\n\nСвязь с охраной потеряна.\nСистема безопасности работает\nв аварийном режиме."
@@ -210,12 +211,22 @@ func _add_menu_button(parent: Control, caption: String, action: Callable, symbol
 
 func _continue_game() -> void:
 	var save := ConfigFile.new()
-	if save.load("user://savegame.cfg") == OK:
-		_start_game()
-		_show_message("СОХРАНЕНИЕ НАЙДЕНО. ВОССТАНОВЛЕНИЕ ПРОГРЕССА ПОКА НЕ ЗАВЕРШЕНО.")
-	else:
+	if save.load("user://savegame.cfg") != OK:
 		_start_game()
 		_show_message("СОХРАНЕНИЕ НЕ НАЙДЕНО. НАЧАТА НОВАЯ СМЕНА.")
+		return
+	_start_game()
+	player.global_position = save.get_value("run", "player_position", Vector3(0, 0.1, 1.0))
+	health = float(save.get_value("run", "health", 100.0))
+	has_keycard = bool(save.get_value("run", "has_keycard", false))
+	door_open = bool(save.get_value("run", "door_open", false))
+	exit_door_open = bool(save.get_value("run", "exit_door_open", false))
+	flashlight_battery = float(save.get_value("run", "flashlight_battery", 100.0))
+	flashlight_on = bool(save.get_value("run", "flashlight_on", true))
+	door.rotation.y = deg_to_rad(90.0 if door_open else 0.0)
+	exit_door.rotation.y = deg_to_rad(90.0 if exit_door_open else 0.0)
+	flashlight.visible = flashlight_on
+	_show_message("ПРОГРЕСС ВОССТАНОВЛЕН")
 
 func _show_about() -> void:
 	var dialog := AcceptDialog.new()
@@ -230,6 +241,20 @@ func _exit_game() -> void:
 func _start_game() -> void:
 	game_started = true
 	paused = false
+	game_over = false
+	health = 100.0
+	damage_cooldown = 0.0
+	has_keycard = false
+	door_open = false
+	exit_door_open = false
+	flashlight_on = true
+	flashlight_battery = 100.0
+	player.global_position = Vector3(0, 0.1, 1.0)
+	player.stamina = 100.0
+	door.rotation.y = 0.0
+	exit_door.rotation.y = 0.0
+	scp.global_position = Vector3(0, 0, -17.0)
+	flashlight.visible = true
 	menu_layer.hide()
 	hud_layer.show()
 	player.visible = true
@@ -273,6 +298,7 @@ func _toggle_pause() -> void:
 	paused = not paused
 	player.set_physics_process(not paused)
 	if paused:
+		_save_game()
 		menu_layer.show()
 		hud_layer.hide()
 		_show_message("ПАУЗА")
@@ -280,9 +306,23 @@ func _toggle_pause() -> void:
 		menu_layer.hide()
 		hud_layer.show()
 
+func _save_game() -> void:
+	if not is_instance_valid(player):
+		return
+	var save := ConfigFile.new()
+	save.set_value("run", "player_position", player.global_position)
+	save.set_value("run", "health", health)
+	save.set_value("run", "has_keycard", has_keycard)
+	save.set_value("run", "door_open", door_open)
+	save.set_value("run", "exit_door_open", exit_door_open)
+	save.set_value("run", "flashlight_battery", flashlight_battery)
+	save.set_value("run", "flashlight_on", flashlight_on)
+	save.save("user://savegame.cfg")
+
 func _return_to_menu() -> void:
 	if not game_started:
 		return
+	_save_game()
 	paused = true
 	player.set_physics_process(false)
 	player.set_move(Vector2.ZERO)
@@ -292,18 +332,15 @@ func _return_to_menu() -> void:
 func _show_end_screen(won: bool) -> void:
 	menu_layer.show()
 	hud_layer.hide()
-	for child in menu_root.get_children():
-		if child is CenterContainer:
-			for panel in child.get_children():
-				if panel is PanelContainer:
-					for item in panel.get_child(0).get_children():
-						if item is Label and item.text == "ОБЪЕКТ SCP-173 ПОКИНУЛ КАМЕРУ":
-							item.text = "МИССИЯ ВЫПОЛНЕНА" if won else "СВЯЗЬ С ПЕРСОНАЛОМ ПОТЕРЯНА"
-						if item is Button and item.text == "НОВАЯ ИГРА":
-							item.text = "ПОВТОРИТЬ МИССИЮ"
-							for connection in item.pressed.get_connections():
-								item.pressed.disconnect(connection.callable)
-							item.pressed.connect(_restart_game)
+	if is_instance_valid(menu_alert_label):
+		menu_alert_label.text = "●  МИССИЯ ВЫПОЛНЕНА" if won else "●  СВЯЗЬ С ПЕРСОНАЛОМ ПОТЕРЯНА"
+		menu_alert_label.add_theme_color_override("font_color", Color(0.25, 0.95, 0.55) if won else Color(1.0, 0.27, 0.18))
+	for item in menu_root.find_children("*", "Button", true, false):
+		if item is Button and item.text.contains("НОВАЯ ИГРА"):
+			item.text = "↻    ПОВТОРИТЬ МИССИЮ"
+			for connection in item.pressed.get_connections():
+				item.pressed.disconnect(connection.callable)
+			item.pressed.connect(_restart_game)
 
 func _build_facility() -> void:
 	var world := WorldEnvironment.new()
