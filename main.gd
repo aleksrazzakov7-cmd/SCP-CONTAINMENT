@@ -33,6 +33,10 @@ var status_label: Label
 var objective_label: Label
 var flashlight: SpotLight3D
 var move_buttons: Dictionary = {}
+var touch_icon_atlas: Texture2D
+var intro_layer: Control
+var intro_label: Label
+var intro_sequence_running := false
 
 func _ready() -> void:
 	_build_facility()
@@ -48,7 +52,7 @@ func _ready() -> void:
 	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
 
 func _process(delta: float) -> void:
-	if not game_started or paused or game_over:
+	if not game_started or paused or game_over or intro_sequence_running:
 		return
 	_update_scp(delta)
 	_update_flashlight(delta)
@@ -327,8 +331,8 @@ func _start_game() -> void:
 	player.visible = true
 	player.set_process(true)
 	player.set_physics_process(true)
-	scp.visible = true
-	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
+	scp.visible = false
+	_play_intro()
 
 func _show_settings() -> void:
 	var dialog := AcceptDialog.new()
@@ -675,10 +679,14 @@ func _box(pos: Vector3, size: Vector3, color: Color, visible_mesh := true) -> St
 	return body
 
 func _build_door() -> void:
+	# A01 is built into a real cross-corridor bulkhead, not left floating in the hallway.
+	add_child(_box(Vector3(-2.8, 1.7, -8.0), Vector3(2.4, 3.4, 0.32), Color(0.15, 0.18, 0.20), false))
+	add_child(_box(Vector3(2.8, 1.7, -8.0), Vector3(2.4, 3.4, 0.32), Color(0.15, 0.18, 0.20), false))
 	door = Node3D.new()
-	door.position = Vector3(0, 0, -8.0)
+	door.name = "Door_A01_Hinge"
+	door.position = Vector3(-1.2, 0, -8.0)
 	add_child(door)
-	var panel := _visual_box(Vector3(0, 1.4, 0), Vector3(2.4, 2.8, 0.18), Color(0.20, 0.26, 0.29))
+	var panel := _visual_box(Vector3(1.2, 1.4, 0), Vector3(2.4, 2.8, 0.18), Color(0.20, 0.26, 0.29))
 	var mat := panel.material_override as StandardMaterial3D
 	mat.metallic = 0.7
 	door.add_child(panel)
@@ -687,7 +695,7 @@ func _build_door() -> void:
 	add_child(_box(Vector3(1.38, 1.5, -8.12), Vector3(0.18, 3.1, 0.25), frame_color))
 	add_child(_box(Vector3(0, 2.98, -8.12), Vector3(2.8, 0.18, 0.25), frame_color))
 	var door_body := StaticBody3D.new()
-	door_body.position.y = 1.4
+	door_body.position = Vector3(1.2, 1.4, 0)
 	door.add_child(door_body)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -695,11 +703,11 @@ func _build_door() -> void:
 	collision.shape = shape
 	door_body.add_child(collision)
 	var label := Label3D.new()
-	label.text = "A-01  /  KEYCARD REQUIRED"
+	label.text = "A-01  /  LEVEL 1"
 	label.position = Vector3(0, 2.0, 0.22)
 	label.font_size = 30
 	label.modulate = Color(0.9, 0.18, 0.12)
-	door.add_child(label)
+	add_child(label)
 
 func _build_exit() -> void:
 	exit_door = Node3D.new()
@@ -837,8 +845,10 @@ func _build_hud() -> void:
 	canvas.layer = 2
 	add_child(canvas)
 	hud_layer = canvas
+	touch_icon_atlas = load("res://Assets/UI/touch_icons.svg") as Texture2D
+
 	var bg := ColorRect.new()
-	bg.color = Color(0.015, 0.02, 0.025, 0.88)
+	bg.color = Color(0.015, 0.02, 0.025, 0.82)
 	bg.position = Vector2(12, 12)
 	bg.size = Vector2(650, 42)
 	canvas.add_child(bg)
@@ -858,26 +868,87 @@ func _build_hud() -> void:
 	message_label.add_theme_font_size_override("font_size", 16)
 	message_label.add_theme_color_override("font_color", Color(0.95, 0.35, 0.22))
 	canvas.add_child(message_label)
-	_add_action(canvas, "USE", Vector2(-175, -105), _interact)
-	_add_action(canvas, "LIGHT", Vector2(-175, -190), _toggle_flashlight)
-	_add_action(canvas, "CAM", Vector2(-175, -275), _toggle_camera)
-	_add_action(canvas, "PAUSE", Vector2(-175, -360), _toggle_pause)
-	_add_action(canvas, "MAP", Vector2(-175, -445), _toggle_map)
-	_add_hold_action(canvas, "RUN", Vector2(-175, -530), true)
-	_add_hold_action(canvas, "CROUCH", Vector2(-175, -615), false)
+
+	# Right-side circular action cluster. The left half stays free for the joystick.
+	_add_action(canvas, "USE", Vector2(-105, -125), _interact, 0)
+	_add_hold_action(canvas, "RUN", Vector2(-185, -72), true, 5)
+	_add_hold_action(canvas, "CROUCH", Vector2(-185, -166), false, 6)
+	_add_action(canvas, "LIGHT", Vector2(-105, -220), _toggle_flashlight, 1)
+	_add_action(canvas, "CAM", Vector2(-25, -125), _toggle_camera, 2)
+	_add_corner_action(canvas, "MAP", Vector2(-96, 14), _toggle_map, 3)
+	_add_corner_action(canvas, "PAUSE", Vector2(-18, 14), _toggle_pause, 4)
 	_build_map(canvas)
+	_build_intro_overlay(canvas)
+
+func _build_intro_overlay(canvas: CanvasLayer) -> void:
+	intro_layer = Control.new()
+	intro_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_layer.visible = false
+	intro_layer.z_index = 80
+	canvas.add_child(intro_layer)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.005, 0.009, 0.014, 0.96)
+	intro_layer.add_child(shade)
+	intro_label = Label.new()
+	intro_label.anchor_left = 0.10
+	intro_label.anchor_top = 0.25
+	intro_label.anchor_right = 0.90
+	intro_label.anchor_bottom = 0.75
+	intro_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	intro_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_label.add_theme_font_size_override("font_size", 28)
+	intro_label.add_theme_color_override("font_color", Color(0.78, 0.90, 0.94))
+	intro_layer.add_child(intro_label)
+	var skip := Button.new()
+	skip.text = "ПРОПУСТИТЬ  »"
+	skip.anchor_left = 1.0
+	skip.anchor_right = 1.0
+	skip.offset_left = -190
+	skip.offset_right = -24
+	skip.offset_top = 24
+	skip.offset_bottom = 78
+	skip.pressed.connect(_skip_intro)
+	intro_layer.add_child(skip)
+
+func _play_intro() -> void:
+	intro_sequence_running = true
+	player.set_physics_process(false)
+	intro_layer.show()
+	var scenes := [
+		"03:17  /  SITE-19\n\nТы выходишь на ночную смену. Внутренний сектор должен быть пуст.",
+		"ТРЕВОГА  /  СЕКТОР A\n\nПитание пропало. Камеры погасли. По внутренней связи слышен неизвестный голос.",
+		"ПРОТОКОЛ ЭВАКУАЦИИ\n\nНайди карту доступа, восстанови питание и доберись до эвакуационного шлюза. Не смотри в темноту слишком долго."
+	]
+	for scene_text in scenes:
+		if not intro_sequence_running:
+			break
+		intro_label.text = scene_text
+		await get_tree().create_timer(2.8).timeout
+	if intro_sequence_running:
+		_skip_intro()
+
+func _skip_intro() -> void:
+	intro_sequence_running = false
+	if is_instance_valid(intro_layer):
+		intro_layer.hide()
+	if is_instance_valid(player):
+		player.set_physics_process(true)
+	if is_instance_valid(scp):
+		scp.visible = true
+	_show_message("СИСТЕМА ПИТАНИЯ ОТКЛЮЧЕНА. НАЙДИ КАРТУ ДОСТУПА.")
 
 func _build_map(canvas: CanvasLayer) -> void:
 	map_panel = PanelContainer.new()
-	map_panel.position = Vector2(0, 0)
 	map_panel.anchor_left = 1.0
-	map_panel.anchor_top = 1.0
+	map_panel.anchor_top = 0.0
 	map_panel.anchor_right = 1.0
-	map_panel.anchor_bottom = 1.0
-	map_panel.offset_left = -250
-	map_panel.offset_top = -340
+	map_panel.anchor_bottom = 0.0
+	map_panel.offset_left = -280
+	map_panel.offset_top = 60
 	map_panel.offset_right = -12
-	map_panel.offset_bottom = -12
+	map_panel.offset_bottom = 390
 	map_panel.visible = false
 	canvas.add_child(map_panel)
 	var frame := StyleBoxFlat.new()
@@ -962,22 +1033,80 @@ func _add_button(canvas: CanvasLayer, title: String, offset: Vector2, key: Strin
 	button.button_up.connect(func(): _set_move(key, false))
 	canvas.add_child(button)
 
-func _add_hold_action(canvas: CanvasLayer, title: String, offset: Vector2, sprint: bool) -> void:
+func _style_touch_button(button: Button, icon_index: int) -> void:
+	button.text = ""
+	button.size = Vector2(70, 70)
+	button.custom_minimum_size = Vector2(70, 70)
+	button.focus_mode = Control.FOCUS_NONE
+	button.modulate = Color(0.82, 0.94, 1.0, 0.94)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.015, 0.055, 0.075, 0.78)
+	normal.border_color = Color(0.16, 0.68, 0.76, 0.95)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(35)
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.04, 0.25, 0.29, 0.95)
+	pressed.border_color = Color(0.40, 0.95, 1.0, 1.0)
+	button.add_theme_stylebox_override("pressed", pressed)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.025, 0.12, 0.15, 0.95)
+	button.add_theme_stylebox_override("hover", hover)
+	if touch_icon_atlas:
+		var frame := AtlasTexture.new()
+		frame.atlas = touch_icon_atlas
+		frame.region = Rect2(float(icon_index) * 64.0, 0.0, 64.0, 64.0)
+		var icon := TextureRect.new()
+		icon.texture = frame
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 13
+		icon.offset_top = 13
+		icon.offset_right = -13
+		icon.offset_bottom = -13
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon)
+
+func _add_hold_action(canvas: CanvasLayer, title: String, offset: Vector2, sprint: bool, icon_index: int) -> void:
 	var button := Button.new()
-	button.text = title
-	button.size = Vector2(105, 58)
-	button.position = Vector2(-125, 0) + offset
+	button.name = "Touch_" + title
 	button.anchor_left = 1.0
 	button.anchor_top = 1.0
 	button.anchor_right = 1.0
 	button.anchor_bottom = 1.0
-	button.modulate = Color(0.85, 0.95, 1.0, 0.82)
+	button.position = offset
+	_style_touch_button(button, icon_index)
 	if sprint:
 		button.button_down.connect(func(): player.set_sprinting(true))
 		button.button_up.connect(func(): player.set_sprinting(false))
 	else:
 		button.button_down.connect(func(): player.set_crouching(true))
 		button.button_up.connect(func(): player.set_crouching(false))
+	canvas.add_child(button)
+
+func _add_corner_action(canvas: CanvasLayer, title: String, offset: Vector2, callback: Callable, icon_index: int) -> void:
+	var button := Button.new()
+	button.name = "Touch_" + title
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
+	button.anchor_top = 0.0
+	button.anchor_bottom = 0.0
+	button.position = offset
+	button.size = Vector2(58, 58)
+	button.custom_minimum_size = Vector2(58, 58)
+	_style_touch_button(button, icon_index)
+	button.pressed.connect(callback)
+	canvas.add_child(button)
+
+func _add_action(canvas: CanvasLayer, title: String, offset: Vector2, callback: Callable, icon_index: int) -> void:
+	var button := Button.new()
+	button.name = "Touch_" + title
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.position = offset
+	_style_touch_button(button, icon_index)
+	button.pressed.connect(callback)
 	canvas.add_child(button)
 
 func _set_move(key: String, pressed: bool) -> void:
