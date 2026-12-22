@@ -4,7 +4,7 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 func _run_test() -> void:
-	var game := load("res://Main.tscn").instantiate()
+	var game: Variant = load("res://Main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
 	game.call("_start_game")
