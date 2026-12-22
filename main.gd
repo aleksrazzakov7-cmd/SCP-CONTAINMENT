@@ -64,68 +64,167 @@ func _build_menu() -> void:
 	menu_root = Control.new()
 	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(menu_root)
+
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.008, 0.012, 0.018, 0.97)
+	shade.color = Color(0.004, 0.008, 0.014, 0.62)
 	menu_root.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu_root.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(520, 500)
-	center.add_child(panel)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.04, 0.055, 0.98)
-	style.border_color = Color(0.12, 0.55, 0.62)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 34
-	style.content_margin_right = 34
-	style.content_margin_top = 28
-	style.content_margin_bottom = 28
-	panel.add_theme_stylebox_override("panel", style)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 14)
-	panel.add_child(stack)
+
+	var margins := MarginContainer.new()
+	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margins.add_theme_constant_override("margin_left", 42)
+	margins.add_theme_constant_override("margin_right", 42)
+	margins.add_theme_constant_override("margin_top", 28)
+	margins.add_theme_constant_override("margin_bottom", 28)
+	menu_root.add_child(margins)
+
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 42)
+	margins.add_child(layout)
+
+	var identity := VBoxContainer.new()
+	identity.custom_minimum_size = Vector2(390, 0)
+	identity.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	identity.add_theme_constant_override("separation", 12)
+	layout.add_child(identity)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "SCP FOUNDATION  /  SITE-19"
+	eyebrow.add_theme_font_size_override("font_size", 15)
+	eyebrow.add_theme_color_override("font_color", Color(0.35, 0.85, 0.88))
+	identity.add_child(eyebrow)
+
 	var logo := Label.new()
 	logo.text = "SCP"
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_theme_font_size_override("font_size", 64)
-	logo.add_theme_color_override("font_color", Color(0.78, 0.86, 0.88))
-	stack.add_child(logo)
-	var subtitle := Label.new()
-	subtitle.text = "CONTAINMENT  //  SITE-19"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 18)
-	subtitle.add_theme_color_override("font_color", Color(0.15, 0.78, 0.82))
-	stack.add_child(subtitle)
-	var line := HSeparator.new()
-	stack.add_child(line)
-	var info := Label.new()
-	info.text = "НАРУШЕНИЕ УДЕРЖАНИЯ\nОБЪЕКТ SCP-173 ПОКИНУЛ КАМЕРУ"
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 15)
-	info.add_theme_color_override("font_color", Color(0.75, 0.45, 0.38))
-	stack.add_child(info)
-	_add_menu_button(stack, "НОВАЯ ИГРА", _start_game)
-	_add_menu_button(stack, "УПРАВЛЕНИЕ", _show_controls)
-	_add_menu_button(stack, "НАСТРОЙКИ", _show_settings)
-	_add_menu_button(stack, "ГРАФИКА: ВЫСОКАЯ", _toggle_graphics)
-	var footer := Label.new()
-	footer.text = "CLASSIFIED  •  FOUNDATION PERSONNEL ONLY"
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_theme_font_size_override("font_size", 11)
-	footer.add_theme_color_override("font_color", Color(0.35, 0.43, 0.48))
-	stack.add_child(footer)
+	logo.add_theme_font_size_override("font_size", 104)
+	logo.add_theme_color_override("font_color", Color(0.91, 0.95, 0.96))
+	identity.add_child(logo)
 
-func _add_menu_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var subtitle := Label.new()
+	subtitle.text = "CONTAINMENT"
+	subtitle.add_theme_font_size_override("font_size", 27)
+	subtitle.add_theme_color_override("font_color", Color(0.24, 0.78, 0.82))
+	identity.add_child(subtitle)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(250, 2)
+	divider.color = Color(0.18, 0.68, 0.72, 0.9)
+	identity.add_child(divider)
+
+	var alert := Label.new()
+	alert.text = "●  CONTAINMENT BREACH"
+	alert.add_theme_font_size_override("font_size", 17)
+	alert.add_theme_color_override("font_color", Color(1.0, 0.27, 0.18))
+	identity.add_child(alert)
+
+	var description := Label.new()
+	description.text = "SITE-19  /  EMERGENCY PROTOCOL\n\nСвязь с охраной потеряна.\nСистема безопасности работает\nв аварийном режиме."
+	description.add_theme_font_size_override("font_size", 18)
+	description.add_theme_color_override("font_color", Color(0.70, 0.79, 0.83))
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	identity.add_child(description)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	identity.add_child(spacer)
+
+	var footer := Label.new()
+	footer.text = "AUTHORIZED PERSONNEL ONLY  •  BUILD 0.2"
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", Color(0.42, 0.50, 0.55))
+	identity.add_child(footer)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.025, 0.038, 0.94)
+	panel_style.border_color = Color(0.12, 0.48, 0.55, 0.95)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(12)
+	panel_style.content_margin_left = 28
+	panel_style.content_margin_right = 28
+	panel_style.content_margin_top = 26
+	panel_style.content_margin_bottom = 26
+	panel.add_theme_stylebox_override("panel", panel_style)
+	layout.add_child(panel)
+
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	panel.add_child(actions)
+
+	var menu_heading := Label.new()
+	menu_heading.text = "ГЛАВНОЕ МЕНЮ"
+	menu_heading.add_theme_font_size_override("font_size", 18)
+	menu_heading.add_theme_color_override("font_color", Color(0.65, 0.79, 0.83))
+	actions.add_child(menu_heading)
+
+	_add_menu_button(actions, "НОВАЯ ИГРА", _start_game, "▶", true)
+	_add_menu_button(actions, "ПРОДОЛЖИТЬ", _continue_game, "↻", false)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	actions.add_child(grid)
+	_add_menu_button(grid, "НАСТРОЙКИ", _show_settings, "⚙", false)
+	_add_menu_button(grid, "УПРАВЛЕНИЕ", _show_controls, "⌖", false)
+	_add_menu_button(grid, "ГРАФИКА", _toggle_graphics, "◈", false)
+	_add_menu_button(grid, "ОБ ИГРЕ", _show_about, "ⓘ", false)
+	_add_menu_button(actions, "ВЫХОД", _exit_game, "⏻", false)
+
+	var status := Label.new()
+	status.text = "SECURITY LEVEL: CRITICAL     //     ALL SECTORS LOCKED"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 10)
+	status.add_theme_color_override("font_color", Color(0.42, 0.53, 0.58))
+	actions.add_child(status)
+
+func _add_menu_button(parent: Control, caption: String, action: Callable, symbol := "•", primary := false) -> void:
 	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = Vector2(0, 52)
-	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_color_override("font_color", Color(0.82, 0.91, 0.93))
+	button.text = symbol + "    " + caption
+	button.custom_minimum_size = Vector2(0, 64 if primary else 58)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 17 if primary else 14)
+	button.add_theme_color_override("font_color", Color(0.92, 0.97, 0.98))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.19, 0.22, 0.96) if primary else Color(0.035, 0.075, 0.09, 0.92)
+	normal.border_color = Color(0.18, 0.78, 0.82, 0.95) if primary else Color(0.14, 0.30, 0.35, 0.9)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(8)
+	normal.content_margin_left = 18
+	normal.content_margin_right = 14
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.06, 0.27, 0.30, 1.0) if primary else Color(0.055, 0.13, 0.15, 1.0)
+	hover.border_color = Color(0.30, 0.95, 0.98, 1.0)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := hover.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.02, 0.13, 0.16, 1.0)
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.pressed.connect(action)
 	parent.add_child(button)
+
+func _continue_game() -> void:
+	var save := ConfigFile.new()
+	if save.load("user://savegame.cfg") == OK:
+		_start_game()
+		_show_message("СОХРАНЕНИЕ НАЙДЕНО. ВОССТАНОВЛЕНИЕ ПРОГРЕССА ПОКА НЕ ЗАВЕРШЕНО.")
+	else:
+		_start_game()
+		_show_message("СОХРАНЕНИЕ НЕ НАЙДЕНО. НАЧАТА НОВАЯ СМЕНА.")
+
+func _show_about() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "ОБ ИГРЕ"
+	dialog.dialog_text = "SCP: CONTAINMENT\nSITE-19 / SINGLE PLAYER SURVIVAL HORROR\n\nПроект находится в активной разработке.\nМодульное окружение: Quaternius, CC0 1.0."
+	menu_root.add_child(dialog)
+	dialog.popup_centered(Vector2i(460, 220))
+
+func _exit_game() -> void:
+	get_tree().quit()
 
 func _start_game() -> void:
 	game_started = true
