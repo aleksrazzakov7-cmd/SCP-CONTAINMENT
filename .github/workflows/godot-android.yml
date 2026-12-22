@@ -111,6 +111,7 @@ jobs:
           godot --headless --path . --check-only --script res://main.gd
           godot --headless --path . --quit-after 5
           godot --headless --path . --script res://tests/test_multitouch.gd
+          godot --headless --path . --script res://tests/test_facility_map.gd
 
       - name: Export Android APK
         env:
