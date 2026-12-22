@@ -1116,19 +1116,6 @@ func _set_move(key: String, pressed: bool) -> void:
 	if is_instance_valid(player):
 		player.set_move(Vector2(x, y))
 
-func _add_action(canvas: CanvasLayer, title: String, offset: Vector2, callback: Callable) -> void:
-	var button := Button.new()
-	button.text = title
-	button.size = Vector2(105, 64)
-	button.position = Vector2(-125, 0) + offset
-	button.anchor_left = 1.0
-	button.anchor_top = 1.0
-	button.anchor_right = 1.0
-	button.anchor_bottom = 1.0
-	button.modulate = Color(0.85, 0.95, 1.0, 0.88)
-	button.pressed.connect(callback)
-	canvas.add_child(button)
-
 func _interact() -> void:
 	if game_over:
 		return
