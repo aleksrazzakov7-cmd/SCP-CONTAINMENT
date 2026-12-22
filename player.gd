@@ -54,8 +54,8 @@ func _ready() -> void:
 	touch_overlay.z_index = 20
 	var overlay_layer := CanvasLayer.new()
 	overlay_layer.layer = 5
-	get_tree().root.call_deferred("add_child", overlay_layer)
-	overlay_layer.call_deferred("add_child", touch_overlay)
+	add_child(overlay_layer)
+	overlay_layer.add_child(touch_overlay)
 
 	_load_settings()
 
