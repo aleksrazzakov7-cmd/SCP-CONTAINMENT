@@ -7,6 +7,7 @@ on:
     paths:
       - 'project.godot'
       - '*.gd'
+      - 'tests/**/*.gd'
       - '*.tscn'
       - 'export_presets.cfg'
       - '.github/workflows/godot-android.yml'
