@@ -10,6 +10,7 @@ var gravity := 18.0
 var third_person := false
 var is_sprinting := false
 var is_crouching := false
+var stamina := 100.0
 var camera_pivot: Node3D
 var camera: Camera3D
 var look_sensitivity := 0.0032
@@ -91,7 +92,13 @@ func _physics_process(delta: float) -> void:
 	if input_dir.length() > 1.0:
 		input_dir = input_dir.normalized()
 	var direction := global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)
-	speed = base_speed * (sprint_multiplier if is_sprinting and not is_crouching else 1.0)
+	if is_sprinting and not is_crouching and input_dir.length() > 0.1 and stamina > 0.0:
+		stamina = maxf(0.0, stamina - delta * 18.0)
+		if stamina <= 0.0:
+			is_sprinting = false
+	else:
+		stamina = minf(100.0, stamina + delta * 11.0)
+	speed = base_speed * (sprint_multiplier if is_sprinting and not is_crouching and stamina > 0.0 else 1.0)
 	if is_crouching:
 		speed *= 0.55
 		camera_pivot.position.y = move_toward(camera_pivot.position.y, 1.05, delta * 4.0)
