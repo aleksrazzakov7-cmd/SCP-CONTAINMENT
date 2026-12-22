@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64" viewBox="0 0 512 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="64" viewBox="0 0 576 64">
 <g fill="none" stroke="#83e9ed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
 <g transform="translate(0 0)"><circle cx="32" cy="32" r="23"/><path d="M27 19 L45 32 L27 45 Z" fill="#83e9ed" stroke="none"/></g>
 <g transform="translate(64 0)"><path d="M48 25a18 18 0 1 0 2 14"/><path d="M42 13 L51 25 L37 27"/></g>
@@ -8,4 +8,4 @@
 <g transform="translate(320 0)"><path d="M17 55V9 M18 12h31l-7 10 7 10H18"/><path d="M26 18h13 M26 26h8"/></g>
 <g transform="translate(384 0)"><circle cx="32" cy="32" r="23"/><path d="M32 28v15 M32 19h.1"/></g>
 <g transform="translate(448 0)"><path d="M32 8v22 M19 17a20 20 0 1 0 26 0"/></g>
-</g></svg>
+<g transform="translate(512 0)"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="5"/><path d="M32 10v17 M32 37v17 M10 32h17 M37 32h17 M16 16l12 12 M36 36l12 12 M48 16L36 28 M28 36L16 48"/></g></g></svg>
