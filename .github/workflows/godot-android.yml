@@ -45,18 +45,26 @@ jobs:
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
           godot --version
 
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/.android/debug.keystore
+          key: scp-containment-debug-keystore-v1
+
       - name: Configure Android export and debug signing
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/godot" "$RUNNER_TEMP/.android"
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          if [ ! -f "$RUNNER_TEMP/.android/debug.keystore" ]; then
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore = "$RUNNER_TEMP/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
