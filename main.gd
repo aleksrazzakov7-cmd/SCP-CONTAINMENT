@@ -3,6 +3,8 @@ extends Node3D
 var player: CharacterBody3D
 var door: Node3D
 var door_open := false
+var exit_door: Node3D
+var exit_door_open := false
 var has_keycard := false
 var flashlight_on := true
 var flashlight_battery := 100.0
@@ -31,6 +33,10 @@ func _process(delta: float) -> void:
 	_update_scp(delta)
 	_update_flashlight(delta)
 	_update_hud(delta)
+	if exit_door_open and player.global_position.z < -30.2:
+		game_over = true
+		player.set_move(Vector2.ZERO)
+		_show_message("ОБЪЕКТ ПОКИНУЛ ЗОНУ. МИССИЯ ВЫПОЛНЕНА.")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
@@ -41,8 +47,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_facility() -> void:
 	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), Color(0.10, 0.12, 0.14)))
 	for x in [-4.15, 4.15]:
-		add_child(_box(Vector3(x, 1.7, -12), Vector3(0.3, 3.4, 32), Color(0.17, 0.20, 0.22)))
-	for z in [3.8, -8.0, -20.0, -27.8]:
+		add_child(_box(Vector3(x, 1.7, -14.5), Vector3(0.3, 3.4, 38), Color(0.17, 0.20, 0.22)))
+	for z in [3.8, -8.0, -20.0]:
 		add_child(_box(Vector3(0, 1.7, z), Vector3(8.3, 3.4, 0.3), Color(0.15, 0.18, 0.20)))
 	for z in [-3.0, -15.0, -24.0]:
 		var lamp := OmniLight3D.new()
@@ -54,6 +60,8 @@ func _build_facility() -> void:
 		var panel := _visual_box(Vector3(0, 3.36, z), Vector3(1.7, 0.08, 0.55), Color(0.35, 0.55, 0.68), true)
 		add_child(panel)
 	_build_door()
+	_build_exit()
+	add_child(_box(Vector3(0, -0.15, -31.0), Vector3(8, 0.3, 6.5), Color(0.07, 0.09, 0.11)))
 	_build_sign(Vector3(0, 2.45, -7.65), "AUTHORIZED PERSONNEL ONLY  •  SECTOR A")
 	_build_sign(Vector3(0, 2.35, -19.65), "WARNING  •  CONTAINMENT BREACH")
 
@@ -109,6 +117,33 @@ func _build_door() -> void:
 	label.font_size = 30
 	label.modulate = Color(0.9, 0.18, 0.12)
 	door.add_child(label)
+
+func _build_exit() -> void:
+	exit_door = Node3D.new()
+	exit_door.name = "ExitDoor"
+	exit_door.position = Vector3(0, 0, -27.8)
+	add_child(exit_door)
+	var panel := _visual_box(Vector3(0, 1.4, 0), Vector3(2.4, 2.8, 0.18), Color(0.16, 0.22, 0.20))
+	var material := panel.material_override as StandardMaterial3D
+	material.metallic = 0.75
+	exit_door.add_child(panel)
+	add_child(_box(Vector3(-1.38, 1.5, -27.92), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
+	add_child(_box(Vector3(1.38, 1.5, -27.92), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
+	add_child(_box(Vector3(0, 2.98, -27.92), Vector3(2.8, 0.18, 0.25), Color(0.05, 0.07, 0.06)))
+	var door_body := StaticBody3D.new()
+	door_body.position.y = 1.4
+	exit_door.add_child(door_body)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.4, 2.8, 0.18)
+	collision.shape = shape
+	door_body.add_child(collision)
+	var label := Label3D.new()
+	label.text = "EXIT  /  CONTAINMENT GATE"
+	label.position = Vector3(0, 2.0, 0.22)
+	label.font_size = 28
+	label.modulate = Color(0.25, 0.9, 0.55)
+	exit_door.add_child(label)
 
 func _build_sign(pos: Vector3, value: String) -> void:
 	var sign := Label3D.new()
@@ -210,7 +245,7 @@ func _update_hud(_delta: float) -> void:
 	var card_text := "КАРТА: ЕСТЬ" if has_keycard else "КАРТА: НЕТ"
 	var light_text := "ФОНАРЬ: %d%%" % int(flashlight_battery)
 	status_label.text = "SCP FOUNDATION  //  HP %d  //  %s  //  %s" % [int(health), card_text, light_text]
-	objective_label.text = "ЦЕЛЬ: ОТКРОЙ ДВЕРЬ A-01" if has_keycard else "ЦЕЛЬ: НАЙДИ ГОЛУБУЮ КАРТУ"
+	objective_label.text = "ЦЕЛЬ: ДОЙДИ ДО ВЫХОДА" if door_open else ("ЦЕЛЬ: ОТКРОЙ ДВЕРЬ A-01" if has_keycard else "ЦЕЛЬ: НАЙДИ ГОЛУБУЮ КАРТУ")
 
 func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
@@ -295,7 +330,14 @@ func _interact() -> void:
 			return
 		door_open = not door_open
 		door.rotation.y = deg_to_rad(90 if door_open else 0)
-		_show_message("ДВЕРЬ ОТКРЫТА. ИЩИ ВЫХОД." if door_open else "ДВЕРЬ ЗАКРЫТА")
+		_show_message("ДВЕРЬ A-01 ОТКРЫТА" if door_open else "ДВЕРЬ A-01 ЗАКРЫТА")
+	elif player.global_position.distance_to(Vector3(0, 0, -26.5)) < 3.5:
+		if not door_open:
+			_show_message("СНАЧАЛА ОТКРОЙ ВНУТРЕННЮЮ ДВЕРЬ A-01")
+			return
+		exit_door_open = not exit_door_open
+		exit_door.rotation.y = deg_to_rad(90 if exit_door_open else 0)
+		_show_message("ВЫХОД ОТКРЫТ. БЕГИ НАРУЖУ!" if exit_door_open else "ВЫХОД ЗАКРЫТ")
 	else:
 		_show_message("ПОДОЙДИ БЛИЖЕ К КАРТЕ ИЛИ ДВЕРИ")
 
