@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.current = true
-	camera.position = Vector3(0, 0, 0)
+	camera.position = Vector3.ZERO
 	camera_pivot.add_child(camera)
 
 func _physics_process(delta: float) -> void:
@@ -38,8 +38,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 	if look_delta.length() > 0.0:
-		rotate_y(-look_delta.x * 0.003)
-		pitch = clamp(pitch - look_delta.y * 0.003, -1.25, 1.25)
+		rotate_y(-look_delta.x * 0.0032)
+		pitch = clampf(pitch - look_delta.y * 0.0032, -1.2, 1.2)
 		camera_pivot.rotation.x = pitch
 		look_delta = Vector2.ZERO
 	if third_person:
@@ -49,6 +49,9 @@ func _physics_process(delta: float) -> void:
 
 func set_move(value: Vector2) -> void:
 	move_input = value
+
+func add_look_delta(value: Vector2) -> void:
+	look_delta += value
 
 func toggle_camera() -> void:
 	third_person = not third_person
