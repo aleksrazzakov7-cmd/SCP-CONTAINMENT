@@ -181,8 +181,10 @@ func _show_end_screen(won: bool) -> void:
 func _build_facility() -> void:
 	var floor_mat := Color(0.10, 0.12, 0.14)
 	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), floor_mat))
-	for x in [-4.15, 4.15]:
-		add_child(_box(Vector3(x, 1.7, -14.5), Vector3(0.3, 3.4, 38), Color(0.17, 0.20, 0.22)))
+	add_child(_box(Vector3(4.15, 1.7, -2.5), Vector3(0.3, 3.4, 11.0), Color(0.17, 0.20, 0.22)))
+	add_child(_box(Vector3(4.15, 1.7, -22.0), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
+	add_child(_box(Vector3(-4.15, 1.7, -7.5), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
+	add_child(_box(Vector3(-4.15, 1.7, -26.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22)))
 	for z in [3.8, -8.0, -20.0]:
 		add_child(_box(Vector3(0, 1.7, z), Vector3(8.3, 3.4, 0.3), Color(0.15, 0.18, 0.20)))
 	for z in [-3.0, -15.0, -24.0]:
@@ -401,6 +403,7 @@ func _update_scp(delta: float) -> void:
 		game_over = true
 		player.set_move(Vector2.ZERO)
 		_show_message("ТЫ ПОГИБ. SCP-173 ДОБРАЛСЯ ДО ТЕБЯ.")
+		_show_end_screen(false)
 
 func _update_flashlight(delta: float) -> void:
 	if flashlight_on and flashlight_battery > 0.0:
