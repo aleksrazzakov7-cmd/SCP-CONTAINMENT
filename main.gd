@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	_update_scp(delta)
 	_update_flashlight(delta)
 	_update_hud(delta)
-	if exit_door_open and player.global_position.z < -30.2:
+	if exit_door_open and player.global_position.z < -52.2:
 		game_over = true
 		player.set_move(Vector2.ZERO)
 		_show_message("ОБЪЕКТ ПОКИНУЛ ЗОНУ. МИССИЯ ВЫПОЛНЕНА.")
@@ -501,20 +501,24 @@ func _build_facility() -> void:
 	key_light.shadow_enabled = true
 	add_child(key_light)
 	var floor_mat := Color(0.10, 0.12, 0.14)
-	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), floor_mat))
-	add_child(_visual_box(Vector3(0, 3.55, -12), Vector3(8.3, 0.2, 32), Color(0.055, 0.07, 0.085)))
-	for z_mark in range(1, 7):
+	add_child(_box(Vector3(0, -0.15, -24), Vector3(8, 0.3, 56), floor_mat))
+	add_child(_visual_box(Vector3(0, 3.55, -24), Vector3(8.3, 0.2, 56), Color(0.055, 0.07, 0.085)))
+	for z_mark in range(1, 13):
 		add_child(_visual_box(Vector3(0, 0.012, -float(z_mark) * 4.0), Vector3(0.12, 0.025, 2.0), Color(0.20, 0.25, 0.28)))
 	for side in [-1.0, 1.0]:
-		add_child(_visual_box(Vector3(side * 3.98, 0.35, -13.0), Vector3(0.08, 0.12, 28.0), Color(0.12, 0.38, 0.42), true))
+		add_child(_visual_box(Vector3(side * 3.98, 0.35, -25.0), Vector3(0.08, 0.12, 52.0), Color(0.12, 0.38, 0.42), true))
 	add_child(_box(Vector3(4.15, 1.7, -2.5), Vector3(0.3, 3.4, 11.0), Color(0.17, 0.20, 0.22), false))
 	add_child(_box(Vector3(4.15, 1.7, -22.0), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(4.15, 1.7, -42.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22), false))
 	add_child(_box(Vector3(-4.15, 1.7, -7.5), Vector3(0.3, 3.4, 17.0), Color(0.17, 0.20, 0.22), false))
 	add_child(_box(Vector3(-4.15, 1.7, -26.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(-4.15, 1.7, -42.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22), false))
 	add_child(_box(Vector3(0, 1.7, 3.8), Vector3(8.3, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
 	add_child(_box(Vector3(-2.85, 1.7, -20.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
 	add_child(_box(Vector3(2.85, 1.7, -20.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
-	for z in [-3.0, -15.0, -24.0]:
+	add_child(_box(Vector3(-2.85, 1.7, -50.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
+	add_child(_box(Vector3(2.85, 1.7, -50.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
+	for z in [-3.0, -15.0, -24.0, -35.0, -45.0]:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, 3.05, z)
 		lamp.light_color = Color(0.48, 0.65, 0.76)
@@ -531,29 +535,32 @@ func _build_facility() -> void:
 		add_child(_visual_box(Vector3(3.98, 2.8, z - 1.2), Vector3(0.08, 0.25, 0.45), Color(0.75, 0.04, 0.02), true))
 	_build_side_room(1, "SECURITY CONTROL", Vector3(8.5, 0, -10.5), Color(0.10, 0.22, 0.25))
 	_build_side_room(-1, "MEDICAL WING", Vector3(-8.5, 0, -18.0), Color(0.24, 0.12, 0.13))
+	_build_side_room(1, "HEAVY CONTAINMENT", Vector3(8.5, 0, -38.5), Color(0.34, 0.12, 0.08))
+	_build_side_room(-1, "POWER GENERATION", Vector3(-8.5, 0, -38.5), Color(0.10, 0.22, 0.34))
 	_build_storage_room()
 	_build_door()
 	_build_exit()
-	add_child(_box(Vector3(0, -0.15, -31.0), Vector3(8, 0.3, 6.5), Color(0.07, 0.09, 0.11)))
+	add_child(_box(Vector3(0, -0.15, -53.0), Vector3(8, 0.3, 6.5), Color(0.07, 0.09, 0.11)))
 	_build_sign(Vector3(0, 2.45, -7.65), "AUTHORIZED PERSONNEL ONLY  •  SECTOR A")
 	_build_sign(Vector3(0, 2.35, -19.65), "WARNING  •  CONTAINMENT BREACH")
 	_build_sign(Vector3(0, 2.4, 2.0), "SITE-19  /  ADMINISTRATION BLOCK")
 	_build_sign(Vector3(0, 2.4, -23.0), "CONTAINMENT ZONE  •  KEEP SILENT")
+	_build_sign(Vector3(0, 2.4, -45.0), "EVACUATION ACCESS  •  AUTHORIZED PERSONNEL ONLY")
 	_build_modular_dressing()
 
 func _build_modular_dressing() -> void:
 	if not ResourceLoader.exists(MODULAR_ASSET_ROOT + "Platforms/Platform_Metal.gltf"):
 		push_warning("Quaternius modular asset pack is not installed; using fallback facility geometry.")
 		return
-	for z in [2.0, -2.0, -6.0, -10.0, -14.0, -18.0, -22.0, -26.0, -30.0]:
+	for z in [2.0, -2.0, -6.0, -10.0, -14.0, -18.0, -22.0, -26.0, -30.0, -34.0, -38.0, -42.0, -46.0, -50.0]:
 		for x in [-2.0, 2.0]:
 			_spawn_modular_asset("Platforms/Platform_Metal.gltf", Vector3(x, 0.018, z))
-	for z in [1.0, -3.0, -7.0, -15.0, -19.0, -23.0, -27.0]:
+	for z in [1.0, -3.0, -7.0, -15.0, -19.0, -23.0, -27.0, -31.0, -39.0, -43.0, -47.0]:
 		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(4.15, 0.0, z))
-	for z in [1.0, -3.0, -7.0, -11.0, -15.0, -23.0, -27.0]:
+	for z in [1.0, -3.0, -7.0, -11.0, -15.0, -23.0, -27.0, -31.0, -39.0, -43.0, -47.0]:
 		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(-4.15, 0.0, z))
 	for x in [-10.0, 10.0]:
-		for z in [-8.0, -12.0, -16.0, -20.0, -24.0, -28.0]:
+		for z in [-8.0, -12.0, -16.0, -20.0, -24.0, -28.0, -32.0, -36.0, -40.0, -44.0, -48.0]:
 			_spawn_modular_asset("Platforms/Platform_Metal.gltf", Vector3(x, 0.018, z))
 	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(7.7, 0.0, -9.2), 180.0)
 	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(9.2, 0.0, -9.2), 180.0)
@@ -566,6 +573,11 @@ func _build_modular_dressing() -> void:
 	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(-8.5, 2.8, -20.0), 90.0)
 	_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(2.7, 0.0, -24.0))
 	_spawn_modular_asset("Props/Prop_Crate4.gltf", Vector3(-2.7, 0.0, -24.0))
+	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(8.2, 0.0, -37.5), 180.0)
+	_spawn_modular_asset("Props/Prop_Light_Wide.gltf", Vector3(8.5, 3.25, -38.5), 90.0)
+	_spawn_modular_asset("Columns/Column_Pipes.gltf", Vector3(11.5, 0.0, -40.0), 0.0, 0.62)
+	_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(-8.5, 0.0, -37.5))
+	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(-8.5, 2.8, -39.0), 90.0)
 
 func _spawn_modular_asset(relative_path: String, target: Vector3, yaw_degrees := 0.0, uniform_scale := 1.0) -> Node3D:
 	var resource_path := MODULAR_ASSET_ROOT + relative_path
@@ -691,15 +703,15 @@ func _build_door() -> void:
 func _build_exit() -> void:
 	exit_door = Node3D.new()
 	exit_door.name = "ExitDoor"
-	exit_door.position = Vector3(0, 0, -27.8)
+	exit_door.position = Vector3(0, 0, -50.0)
 	add_child(exit_door)
 	var panel := _visual_box(Vector3(0, 1.4, 0), Vector3(2.4, 2.8, 0.18), Color(0.16, 0.22, 0.20))
 	var material := panel.material_override as StandardMaterial3D
 	material.metallic = 0.75
 	exit_door.add_child(panel)
-	add_child(_box(Vector3(-1.38, 1.5, -27.92), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
-	add_child(_box(Vector3(1.38, 1.5, -27.92), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
-	add_child(_box(Vector3(0, 2.98, -27.92), Vector3(2.8, 0.18, 0.25), Color(0.05, 0.07, 0.06)))
+	add_child(_box(Vector3(-1.38, 1.5, -50.12), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
+	add_child(_box(Vector3(1.38, 1.5, -50.12), Vector3(0.18, 3.1, 0.25), Color(0.05, 0.07, 0.06)))
+	add_child(_box(Vector3(0, 2.98, -50.12), Vector3(2.8, 0.18, 0.25), Color(0.05, 0.07, 0.06)))
 	var door_body := StaticBody3D.new()
 	door_body.position.y = 1.4
 	exit_door.add_child(door_body)
@@ -885,22 +897,27 @@ func _build_map(canvas: CanvasLayer) -> void:
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.25, 0.85, 0.9))
 	map.add_child(title)
-	_add_map_block(map, Vector2(91, 28), Vector2(38, 265), Color(0.18, 0.24, 0.28))
-	_add_map_block(map, Vector2(137, 92), Vector2(65, 62), Color(0.12, 0.28, 0.31))
-	_add_map_block(map, Vector2(18, 170), Vector2(65, 62), Color(0.30, 0.15, 0.16))
-	_add_map_block(map, Vector2(70, 166), Vector2(80, 14), Color(0.16, 0.22, 0.25))
-	_add_map_block(map, Vector2(85, 245), Vector2(50, 43), Color(0.28, 0.23, 0.12))
+	_add_map_block(map, Vector2(91, 28), Vector2(38, 260), Color(0.18, 0.24, 0.28))
+	_add_map_block(map, Vector2(137, 72), Vector2(65, 48), Color(0.12, 0.28, 0.31))
+	_add_map_block(map, Vector2(18, 108), Vector2(65, 48), Color(0.30, 0.15, 0.16))
+	_add_map_block(map, Vector2(70, 120), Vector2(80, 12), Color(0.16, 0.22, 0.25))
+	_add_map_block(map, Vector2(137, 198), Vector2(65, 48), Color(0.28, 0.14, 0.10))
+	_add_map_block(map, Vector2(18, 198), Vector2(65, 48), Color(0.12, 0.20, 0.31))
+	_add_map_block(map, Vector2(70, 218), Vector2(80, 12), Color(0.16, 0.22, 0.25))
+	_add_map_block(map, Vector2(85, 150), Vector2(50, 40), Color(0.28, 0.23, 0.12))
 	_add_map_block(map, Vector2(97, 52), Vector2(26, 5), Color(0.55, 0.18, 0.12))
-	_add_map_block(map, Vector2(97, 275), Vector2(26, 5), Color(0.12, 0.55, 0.30))
+	_add_map_block(map, Vector2(97, 276), Vector2(26, 5), Color(0.12, 0.55, 0.30))
 	var legend := Label.new()
 	legend.text = "■ SECURITY     ■ MEDICAL"
 	legend.position = Vector2(8, 292)
 	legend.add_theme_font_size_override("font_size", 9)
 	legend.add_theme_color_override("font_color", Color(0.65, 0.75, 0.78))
 	map.add_child(legend)
-	_add_map_label(map, "SECURITY", Vector2(141, 98))
-	_add_map_label(map, "MEDICAL", Vector2(24, 176))
-	_add_map_label(map, "STORAGE", Vector2(88, 250))
+	_add_map_label(map, "SECURITY", Vector2(141, 78))
+	_add_map_label(map, "MEDICAL", Vector2(24, 114))
+	_add_map_label(map, "STORAGE", Vector2(88, 160))
+	_add_map_label(map, "HEAVY", Vector2(145, 204))
+	_add_map_label(map, "POWER", Vector2(26, 204))
 	map_marker = ColorRect.new()
 	map_marker.size = Vector2(10, 10)
 	map_marker.color = Color(0.25, 1.0, 0.65)
@@ -925,7 +942,7 @@ func _update_map_marker() -> void:
 	if not is_instance_valid(map_marker) or not is_instance_valid(player):
 		return
 	var px := clampf(110.0 + player.global_position.x * 6.0, 10.0, 210.0)
-	var py := clampf(28.0 + (3.0 - player.global_position.z) * 7.0, 28.0, 285.0)
+	var py := clampf(28.0 + (3.0 - player.global_position.z) * 4.4, 28.0, 285.0)
 	map_marker.position = Vector2(px - 5.0, py - 5.0)
 
 func _toggle_map() -> void:
@@ -1002,7 +1019,7 @@ func _interact() -> void:
 		door_open = not door_open
 		door.rotation.y = deg_to_rad(90 if door_open else 0)
 		_show_message("ДВЕРЬ A-01 ОТКРЫТА" if door_open else "ДВЕРЬ A-01 ЗАКРЫТА")
-	elif player.global_position.distance_to(Vector3(0, 0, -26.5)) < 3.5:
+	elif player.global_position.distance_to(Vector3(0, 0, -48.5)) < 3.5:
 		if not door_open:
 			_show_message("СНАЧАЛА ОТКРОЙ ВНУТРЕННЮЮ ДВЕРЬ A-01")
 			return
