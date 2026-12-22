@@ -175,12 +175,20 @@ func _show_end_screen(won: bool) -> void:
 					for item in panel.get_child(0).get_children():
 						if item is Label and item.text == "ОБЪЕКТ SCP-173 ПОКИНУЛ КАМЕРУ":
 							item.text = "МИССИЯ ВЫПОЛНЕНА" if won else "СВЯЗЬ С ПЕРСОНАЛОМ ПОТЕРЯНА"
-						if item is Button:
-							item.disabled = true
+						if item is Button and item.text == "НОВАЯ ИГРА":
+							item.text = "ПОВТОРИТЬ МИССИЮ"
+							for connection in item.pressed.get_connections():
+								item.pressed.disconnect(connection.callable)
+							item.pressed.connect(_restart_game)
 
 func _build_facility() -> void:
 	var floor_mat := Color(0.10, 0.12, 0.14)
 	add_child(_box(Vector3(0, -0.15, -12), Vector3(8, 0.3, 32), floor_mat))
+	add_child(_visual_box(Vector3(0, 3.55, -12), Vector3(8.3, 0.2, 32), Color(0.055, 0.07, 0.085)))
+	for z_mark in range(1, 7):
+		add_child(_visual_box(Vector3(0, 0.012, -float(z_mark) * 4.0), Vector3(0.12, 0.025, 2.0), Color(0.20, 0.25, 0.28)))
+	for side in [-1.0, 1.0]:
+		add_child(_visual_box(Vector3(side * 3.98, 0.35, -13.0), Vector3(0.08, 0.12, 28.0), Color(0.12, 0.38, 0.42), true))
 	add_child(_box(Vector3(4.15, 1.7, -2.5), Vector3(0.3, 3.4, 11.0), Color(0.17, 0.20, 0.22)))
 	add_child(_box(Vector3(4.15, 1.7, -22.0), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
 	add_child(_box(Vector3(-4.15, 1.7, -7.5), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
@@ -195,6 +203,13 @@ func _build_facility() -> void:
 		lamp.omni_range = 7.0
 		add_child(lamp)
 		add_child(_visual_box(Vector3(0, 3.36, z), Vector3(1.7, 0.08, 0.55), Color(0.35, 0.55, 0.68), true))
+		var alarm := OmniLight3D.new()
+		alarm.position = Vector3(3.65, 2.8, z - 1.2)
+		alarm.light_color = Color(0.8, 0.08, 0.035)
+		alarm.light_energy = 0.45
+		alarm.omni_range = 3.5
+		add_child(alarm)
+		add_child(_visual_box(Vector3(3.98, 2.8, z - 1.2), Vector3(0.08, 0.25, 0.45), Color(0.75, 0.04, 0.02), true))
 	_build_side_room(1, "SECURITY CONTROL", Vector3(8.5, 0, -10.5), Color(0.10, 0.22, 0.25))
 	_build_side_room(-1, "MEDICAL WING", Vector3(-8.5, 0, -18.0), Color(0.24, 0.12, 0.13))
 	_build_storage_room()
@@ -531,3 +546,6 @@ func _toggle_camera() -> void:
 func _show_message(value: String) -> void:
 	if is_instance_valid(message_label):
 		message_label.text = value
+
+func _restart_game() -> void:
+	get_tree().reload_current_scene()
