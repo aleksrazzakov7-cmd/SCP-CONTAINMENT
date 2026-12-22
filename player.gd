@@ -53,8 +53,8 @@ func _ready() -> void:
 	touch_overlay.z_index = 20
 	var overlay_layer := CanvasLayer.new()
 	overlay_layer.layer = 5
-	get_tree().root.add_child.call_deferred(overlay_layer)
-	overlay_layer.add_child.call_deferred(touch_overlay)
+	get_tree().root.call_deferred("add_child", overlay_layer)
+	overlay_layer.call_deferred("add_child", touch_overlay)
 
 	_load_settings()
 
@@ -85,8 +85,6 @@ func _input(event: InputEvent) -> void:
 			_update_touch_overlay()
 		elif event.index == touch_look_id:
 			add_look_delta(event.relative)
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		add_look_delta(event.relative)
 
 func _physics_process(delta: float) -> void:
 	var input_dir := move_input
