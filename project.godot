@@ -10,6 +10,7 @@ config/description="3D survival horror prototype in a secret containment facilit
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/handheld/orientation=3
 window/stretch/mode="canvas_items"
 
 [rendering]
