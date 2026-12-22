@@ -290,7 +290,7 @@ func _continue_game() -> void:
 	exit_door_open = bool(save.get_value("run", "exit_door_open", false))
 	flashlight_battery = float(save.get_value("run", "flashlight_battery", 100.0))
 	flashlight_on = bool(save.get_value("run", "flashlight_on", true))
-	door.rotation.y = deg_to_rad(90.0 if door_open else 0.0)
+	door.rotation.y = PI * 0.5 + deg_to_rad(90.0 if door_open else 0.0)
 	exit_door.rotation.y = deg_to_rad(90.0 if exit_door_open else 0.0)
 	flashlight.visible = flashlight_on
 	_show_message("ПРОГРЕСС ВОССТАНОВЛЕН")
@@ -629,6 +629,7 @@ func _build_facility() -> void:
 	_build_side_room(1, "HEAVY CONTAINMENT", Vector3(8.5, 0, -38.5), Color(0.34, 0.12, 0.08))
 	_build_side_room(-1, "POWER GENERATION", Vector3(-8.5, 0, -38.5), Color(0.10, 0.22, 0.34))
 	_build_storage_room()
+	_build_experiment_lab()
 	_build_door()
 	_build_exit()
 	add_child(_box(Vector3(0, -0.15, -53.0), Vector3(8, 0.3, 6.5), Color(0.07, 0.09, 0.11)))
@@ -729,6 +730,36 @@ func _build_side_room(side: int, room_name: String, center: Vector3, accent: Col
 		_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(x - 1.4, 0.0, z + 1.0))
 		_spawn_modular_asset("Props/Prop_Crate4.gltf", Vector3(x + 1.4, 0.0, z + 1.0))
 
+func _build_experiment_lab() -> void:
+	# Sealed research chamber inside the medical wing, with a reinforced observation window.
+	var center := Vector3(-8.5, 0.0, -18.0)
+	add_child(_box(center + Vector3(0, 0.0, -1.5), Vector3(4.8, 0.24, 4.6), Color(0.07, 0.10, 0.12), false))
+	add_child(_box(center + Vector3(0, 1.55, -3.55), Vector3(4.8, 3.1, 0.18), Color(0.12, 0.18, 0.22), false))
+	add_child(_box(center + Vector3(-2.3, 1.55, -1.5), Vector3(0.18, 3.1, 4.2), Color(0.12, 0.18, 0.22), false))
+	add_child(_box(center + Vector3(2.3, 1.55, -1.5), Vector3(0.18, 3.1, 4.2), Color(0.12, 0.18, 0.22), false))
+	add_child(_visual_box(center + Vector3(0, 1.55, 0.58), Vector3(4.4, 2.55, 0.06), Color(0.12, 0.42, 0.48, 0.28), true))
+	var glass := _visual_box(center + Vector3(0, 1.55, 0.52), Vector3(4.2, 2.45, 0.045), Color(0.12, 0.35, 0.42, 0.30), true)
+	var glass_mat := glass.material_override as StandardMaterial3D
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	add_child(glass)
+	add_child(_visual_box(center + Vector3(-1.3, 0.95, 2.0), Vector3(2.0, 0.12, 0.7), Color(0.16, 0.20, 0.23)))
+	for i in range(3):
+		var vial := _visual_box(center + Vector3(-1.8 + float(i) * 0.48, 1.22, 1.95), Vector3(0.18, 0.42, 0.18), [Color(0.15, 0.75, 0.85), Color(0.48, 0.85, 0.24), Color(0.72, 0.18, 0.22)][i], true)
+		add_child(vial)
+	var sign := Label3D.new()
+	sign.text = "BIOHAZARD  /  SEALED TEST CHAMBER"
+	sign.position = center + Vector3(0, 2.95, 0.68)
+	sign.font_size = 18
+	sign.modulate = Color(0.35, 0.9, 0.75)
+	add_child(sign)
+	var warning := Label3D.new()
+	warning.text = "AIRLOCK  •  LEVEL 2"
+	warning.position = center + Vector3(0, 2.25, 2.45)
+	warning.font_size = 15
+	warning.modulate = Color(0.9, 0.55, 0.2)
+	add_child(warning)
+
 func _build_storage_room() -> void:
 	var x := 0.0
 	var z := -24.0
@@ -769,12 +800,12 @@ func _build_door() -> void:
 	# The main corridor is kept clear. The A-01 door belongs to the Security Control side bay.
 	door = Node3D.new()
 	door.name = "Door_Security_A01"
-	door.position = Vector3(4.18, 0.0, -10.5)
+	door.position = Vector3(4.18, 0.0, -9.3)
 	door.rotation.y = PI * 0.5
 	add_child(door)
 	var frame_color := Color(0.035, 0.055, 0.065)
-	add_child(_box(Vector3(4.12, 1.5, -11.9), Vector3(0.30, 3.1, 0.18), frame_color))
-	add_child(_box(Vector3(4.12, 1.5, -9.1), Vector3(0.30, 3.1, 0.18), frame_color))
+	add_child(_box(Vector3(4.12, 1.5, -11.7), Vector3(0.30, 3.1, 0.18), frame_color))
+	add_child(_box(Vector3(4.12, 1.5, -9.3), Vector3(0.30, 3.1, 0.18), frame_color))
 	add_child(_box(Vector3(4.12, 3.02, -10.5), Vector3(0.30, 0.18, 2.95), frame_color))
 	var panel := _visual_box(Vector3(1.2, 1.4, 0), Vector3(2.4, 2.8, 0.16), Color(0.16, 0.23, 0.27))
 	var mat := panel.material_override as StandardMaterial3D
@@ -1232,8 +1263,17 @@ func _interact() -> void:
 		exit_door_open = not exit_door_open
 		exit_door.rotation.y = deg_to_rad(90 if exit_door_open else 0)
 		_show_message("ВЫХОД ОТКРЫТ. БЕГИ НАРУЖУ!" if exit_door_open else "ВЫХОД ЗАКРЫТ")
+	elif player.global_position.distance_to(Vector3(-8.5, 0, -18.0)) < 4.0:
+		if selected_faction == "СОТРУДНИК" and selected_role == "Учёный":
+			chamber_active = not chamber_active
+			science_vials += 1
+			_show_message("КАМЕРА: " + ("ТЕСТ ЗАПУЩЕН" if chamber_active else "ТЕСТ ОСТАНОВЛЕН") + "  //  ОБРАЗЦОВ: " + str(science_vials))
+		elif selected_faction == "D-КЛАСС":
+			_show_message("ГЕРМОКАМЕРА: ДОЖДИСЬ РАЗРЕШЕНИЯ ИССЛЕДОВАТЕЛЯ.")
+		else:
+			_show_message("ЛАБОРАТОРИЯ: НУЖЕН ДОПУСК ИССЛЕДОВАТЕЛЯ УРОВНЯ 2.")
 	else:
-		_show_message("ПОДОЙДИ БЛИЖЕ К КАРТЕ ИЛИ ДВЕРИ")
+		_show_message("ПОДОЙДИ К КАРТЕ, ДВЕРИ ИЛИ ЛАБОРАТОРИИ")
 
 func _toggle_flashlight() -> void:
 	if flashlight_battery <= 0.0:
