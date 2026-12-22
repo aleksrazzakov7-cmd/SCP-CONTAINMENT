@@ -1,0 +1,61 @@
+name: SCP CONTAINMENT - Project Check
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate project files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            "README.md"
+            "Packages/manifest.json"
+            "Assets/Scripts/Player/PlayerController.cs"
+            "Assets/Scripts/Player/CameraModeSwitcher.cs"
+            "Assets/Scripts/Player/PlayerInteractor.cs"
+            "Assets/Scripts/World/InteractableDoor.cs"
+          )
+          for file in "${required[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error file=$file::Missing or empty required file"
+              exit 1
+            fi
+            echo "OK: $file"
+          done
+
+      - name: Validate Unity package manifest
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("Packages/manifest.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          assert isinstance(data.get("dependencies"), dict), "manifest.json must contain a dependencies object"
+          print("Unity package manifest: valid JSON")
+          PY
+
+      - name: Create source archive
+        run: |
+          zip -r SCP-CONTAINMENT-source.zip README.md Packages Assets
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCP-CONTAINMENT-source
+          path: SCP-CONTAINMENT-source.zip
+          if-no-files-found: error
+          retention-days: 14
