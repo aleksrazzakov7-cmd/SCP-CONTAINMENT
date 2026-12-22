@@ -61,6 +61,32 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Download and prepare CC0 modular facility assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Assets/Quaternius
+          curl -fL --retry 3 https://store.godotengine.org/asset/quaternius/modular-sci-fi-megakit/download/143/ -o /tmp/modular-scifi.zip
+          unzip -q /tmp/modular-scifi.zip -d Assets/Quaternius
+          ASSET_DIR="Assets/Quaternius/Modular SciFi MegaKit[Standard]"
+          rm -rf "$ASSET_DIR/FBX" "$ASSET_DIR/FBX (Unity)" "$ASSET_DIR/OBJ"
+          python3 - <<'PY'
+          import json, pathlib
+          root = pathlib.Path("Assets/Quaternius/Modular SciFi MegaKit[Standard]")
+          missing = []
+          for path in (root / "glTF").rglob("*.gltf"):
+              data = json.loads(path.read_text())
+              for image in data.get("images", []):
+                  name = pathlib.Path(image["uri"]).name
+                  image["uri"] = "../../Textures/" + name
+                  if not (path.parent / image["uri"]).is_file():
+                      missing.append(str(path) + " -> " + name)
+              path.write_text(json.dumps(data, separators=(",", ":")))
+          if missing:
+              raise SystemExit("Missing glTF textures: " + "; ".join(missing[:10]))
+          print("Prepared", len(list((root / "glTF").rglob("*.gltf"))), "real CC0 glTF models")
+          PY
+
       - name: Import project
         run: godot --headless --path . --editor --import
 
