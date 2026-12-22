@@ -80,7 +80,7 @@ func _input(event: InputEvent) -> void:
 				touch_look_id = -1
 	elif event is InputEventScreenDrag:
 		if event.index == touch_move_id:
-			var offset := event.position - joystick_origin
+			var offset: Vector2 = event.position - joystick_origin
 			joystick_vector = offset.limit_length(62.0)
 			move_input = Vector2(joystick_vector.x, joystick_vector.y) / 62.0
 			_update_touch_overlay()
