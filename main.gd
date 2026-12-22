@@ -711,8 +711,9 @@ func _build_map(canvas: CanvasLayer) -> void:
 	title.add_theme_color_override("font_color", Color(0.25, 0.85, 0.9))
 	map.add_child(title)
 	_add_map_block(map, Vector2(91, 28), Vector2(38, 265), Color(0.18, 0.24, 0.28))
-	_add_map_block(map, Vector2(18, 92), Vector2(65, 62), Color(0.12, 0.28, 0.31))
-	_add_map_block(map, Vector2(137, 170), Vector2(65, 62), Color(0.30, 0.15, 0.16))
+	_add_map_block(map, Vector2(137, 92), Vector2(65, 62), Color(0.12, 0.28, 0.31))
+	_add_map_block(map, Vector2(18, 170), Vector2(65, 62), Color(0.30, 0.15, 0.16))
+	_add_map_block(map, Vector2(70, 166), Vector2(80, 14), Color(0.16, 0.22, 0.25))
 	_add_map_block(map, Vector2(85, 245), Vector2(50, 43), Color(0.28, 0.23, 0.12))
 	_add_map_block(map, Vector2(97, 52), Vector2(26, 5), Color(0.55, 0.18, 0.12))
 	_add_map_block(map, Vector2(97, 275), Vector2(26, 5), Color(0.12, 0.55, 0.30))
@@ -722,6 +723,12 @@ func _build_map(canvas: CanvasLayer) -> void:
 	legend.add_theme_font_size_override("font_size", 9)
 	legend.add_theme_color_override("font_color", Color(0.65, 0.75, 0.78))
 	map.add_child(legend)
+	var room_labels := Label.new()
+	room_labels.text = "SECURITY                         MEDICAL\n\n\n\n\n\nSTORAGE / A-01"
+	room_labels.position = Vector2(10, 78)
+	room_labels.add_theme_font_size_override("font_size", 9)
+	room_labels.add_theme_color_override("font_color", Color(0.76, 0.84, 0.87))
+	map.add_child(room_labels)
 	map_marker = ColorRect.new()
 	map_marker.size = Vector2(10, 10)
 	map_marker.color = Color(0.25, 1.0, 0.65)
@@ -737,7 +744,7 @@ func _add_map_block(parent: Control, pos: Vector2, block_size: Vector2, color: C
 func _update_map_marker() -> void:
 	if not is_instance_valid(map_marker) or not is_instance_valid(player):
 		return
-	var px := clampf(110.0 + player.global_position.x * 7.0, 94.0, 126.0)
+	var px := clampf(110.0 + player.global_position.x * 6.0, 10.0, 210.0)
 	var py := clampf(28.0 + (3.0 - player.global_position.z) * 7.0, 28.0, 285.0)
 	map_marker.position = Vector2(px - 5.0, py - 5.0)
 
