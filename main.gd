@@ -14,6 +14,7 @@ var game_over := false
 var game_started := false
 var paused := false
 var graphics_high := true
+const MODULAR_ASSET_ROOT := "res://Assets/Quaternius/Modular SciFi MegaKit[Standard]/glTF/"
 var menu_layer: CanvasLayer
 var menu_root: Control
 var hud_layer: CanvasLayer
@@ -312,12 +313,13 @@ func _build_facility() -> void:
 		add_child(_visual_box(Vector3(0, 0.012, -float(z_mark) * 4.0), Vector3(0.12, 0.025, 2.0), Color(0.20, 0.25, 0.28)))
 	for side in [-1.0, 1.0]:
 		add_child(_visual_box(Vector3(side * 3.98, 0.35, -13.0), Vector3(0.08, 0.12, 28.0), Color(0.12, 0.38, 0.42), true))
-	add_child(_box(Vector3(4.15, 1.7, -2.5), Vector3(0.3, 3.4, 11.0), Color(0.17, 0.20, 0.22)))
-	add_child(_box(Vector3(4.15, 1.7, -22.0), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
-	add_child(_box(Vector3(-4.15, 1.7, -7.5), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22)))
-	add_child(_box(Vector3(-4.15, 1.7, -26.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22)))
-	for z in [3.8, -8.0, -20.0]:
-		add_child(_box(Vector3(0, 1.7, z), Vector3(8.3, 3.4, 0.3), Color(0.15, 0.18, 0.20)))
+	add_child(_box(Vector3(4.15, 1.7, -2.5), Vector3(0.3, 3.4, 11.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(4.15, 1.7, -22.0), Vector3(0.3, 3.4, 22.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(-4.15, 1.7, -7.5), Vector3(0.3, 3.4, 17.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(-4.15, 1.7, -26.0), Vector3(0.3, 3.4, 14.0), Color(0.17, 0.20, 0.22), false))
+	add_child(_box(Vector3(0, 1.7, 3.8), Vector3(8.3, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
+	add_child(_box(Vector3(-2.85, 1.7, -20.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
+	add_child(_box(Vector3(2.85, 1.7, -20.0), Vector3(2.6, 3.4, 0.3), Color(0.15, 0.18, 0.20), false))
 	for z in [-3.0, -15.0, -24.0]:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, 3.05, z)
@@ -343,6 +345,70 @@ func _build_facility() -> void:
 	_build_sign(Vector3(0, 2.35, -19.65), "WARNING  •  CONTAINMENT BREACH")
 	_build_sign(Vector3(0, 2.4, 2.0), "SITE-19  /  ADMINISTRATION BLOCK")
 	_build_sign(Vector3(0, 2.4, -23.0), "CONTAINMENT ZONE  •  KEEP SILENT")
+	_build_modular_dressing()
+
+func _build_modular_dressing() -> void:
+	if not ResourceLoader.exists(MODULAR_ASSET_ROOT + "Platforms/Platform_Metal.gltf"):
+		push_warning("Quaternius modular asset pack is not installed; using fallback facility geometry.")
+		return
+	for z in [2.0, -2.0, -6.0, -10.0, -14.0, -18.0, -22.0, -26.0, -30.0]:
+		for x in [-2.0, 2.0]:
+			_spawn_modular_asset("Platforms/Platform_Metal.gltf", Vector3(x, 0.018, z))
+	for z in [1.0, -3.0, -7.0, -15.0, -19.0, -23.0, -27.0]:
+		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(4.15, 0.0, z))
+	for z in [1.0, -3.0, -7.0, -11.0, -15.0, -23.0, -27.0]:
+		_spawn_modular_asset("Walls/WallAstra_Straight.gltf", Vector3(-4.15, 0.0, z))
+	for x in [-10.0, 10.0]:
+		for z in [-8.0, -12.0, -16.0, -20.0, -24.0, -28.0]:
+			_spawn_modular_asset("Platforms/Platform_Metal.gltf", Vector3(x, 0.018, z))
+	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(7.7, 0.0, -9.2), 180.0)
+	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(9.2, 0.0, -9.2), 180.0)
+	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(10.7, 0.0, -9.2), 180.0)
+	_spawn_modular_asset("Props/Prop_Light_Wide.gltf", Vector3(8.5, 3.25, -10.5), 90.0)
+	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(0.0, 3.15, -14.0))
+	_spawn_modular_asset("Columns/Column_Pipes.gltf", Vector3(11.5, 0.0, -12.5), 0.0, 0.62)
+	_spawn_modular_asset("Props/Prop_Computer.gltf", Vector3(-8.5, 0.0, -17.5), 0.0)
+	_spawn_modular_asset("Props/Prop_Light_Wide.gltf", Vector3(-8.5, 3.25, -18.0), 90.0)
+	_spawn_modular_asset("Props/Prop_Vent_Big.gltf", Vector3(-8.5, 2.8, -20.0), 90.0)
+	_spawn_modular_asset("Props/Prop_Crate3.gltf", Vector3(2.7, 0.0, -24.0))
+	_spawn_modular_asset("Props/Prop_Crate4.gltf", Vector3(-2.7, 0.0, -24.0))
+
+func _spawn_modular_asset(relative_path: String, target: Vector3, yaw_degrees := 0.0, uniform_scale := 1.0) -> Node3D:
+	var resource_path := MODULAR_ASSET_ROOT + relative_path
+	var packed := load(resource_path) as PackedScene
+	if packed == null:
+		push_warning("Could not load modular asset: " + resource_path)
+		return null
+	var holder := Node3D.new()
+	var instance := packed.instantiate()
+	holder.add_child(instance)
+	add_child(holder)
+	holder.rotation.y = deg_to_rad(yaw_degrees)
+	holder.scale = Vector3.ONE * uniform_scale
+	var bounds_state: Array = [false, AABB()]
+	_collect_modular_bounds(instance, Transform3D.IDENTITY, bounds_state)
+	if bool(bounds_state[0]):
+		var bounds: AABB = bounds_state[1]
+		var local_floor_center := Vector3(bounds.position.x + bounds.size.x * 0.5, bounds.position.y, bounds.position.z + bounds.size.z * 0.5)
+		holder.position = target - holder.basis * (local_floor_center * uniform_scale)
+	else:
+		holder.position = target
+	return holder
+
+func _collect_modular_bounds(node: Node, parent_transform: Transform3D, state: Array) -> void:
+	var current_transform := parent_transform
+	if node is Node3D:
+		current_transform = parent_transform * (node as Node3D).transform
+	if node is MeshInstance3D:
+		var mesh_bounds: AABB = current_transform * (node as MeshInstance3D).get_aabb()
+		if not bool(state[0]):
+			state[0] = true
+			state[1] = mesh_bounds
+		else:
+			var current_bounds: AABB = state[1]
+			state[1] = current_bounds.merge(mesh_bounds)
+	for child in node.get_children():
+		_collect_modular_bounds(child, current_transform, state)
 
 func _build_side_room(side: int, room_name: String, center: Vector3, accent: Color) -> void:
 	var x := center.x
@@ -389,10 +455,11 @@ func _visual_box(pos: Vector3, size: Vector3, color: Color, emissive := false) -
 	mesh_instance.material_override = material
 	return mesh_instance
 
-func _box(pos: Vector3, size: Vector3, color: Color) -> StaticBody3D:
+func _box(pos: Vector3, size: Vector3, color: Color, visible_mesh := true) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
-	body.add_child(_visual_box(Vector3.ZERO, size, color))
+	if visible_mesh:
+		body.add_child(_visual_box(Vector3.ZERO, size, color))
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
