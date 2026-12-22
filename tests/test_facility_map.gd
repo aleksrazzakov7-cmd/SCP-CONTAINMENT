@@ -17,7 +17,7 @@ func _run_test() -> void:
 	game.player.global_position = Vector3(8.5, 0.1, -10.5)
 	game.call("_update_map_marker")
 	var security_marker: Vector2 = game.map_marker.position
-	if security_marker.x < 140.0 or security_marker.y > 110.0:
+	if security_marker.x < 380.0 or security_marker.x > 620.0 or security_marker.y < 80.0 or security_marker.y > 225.0:
 		push_error("Security wing marker is outside its map area: " + str(security_marker))
 		quit(1)
 		return
@@ -25,7 +25,7 @@ func _run_test() -> void:
 	game.player.global_position = Vector3(-8.5, 0.1, -18.0)
 	game.call("_update_map_marker")
 	var medical_marker: Vector2 = game.map_marker.position
-	if medical_marker.x > 90.0 or medical_marker.y < 110.0:
+	if medical_marker.x < 50.0 or medical_marker.x > 285.0 or medical_marker.y < 220.0 or medical_marker.y > 300.0:
 		push_error("Medical wing marker is outside its map area: " + str(medical_marker))
 		quit(1)
 		return
